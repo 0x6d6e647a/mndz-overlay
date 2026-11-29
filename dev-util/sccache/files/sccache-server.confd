@@ -1,0 +1,12 @@
+# Configuration file the build server reads. The service refuses to start
+# while this file is absent. See /usr/share/doc/sccache-*/server.conf.example.
+#SCCACHE_SERVER_CONF="/etc/sccache/server.conf"
+
+# Extra arguments for "sccache-dist server".
+#SCCACHE_SERVER_OPTS=""
+
+# Log level for sccache-dist, for example "info" or "trace".
+#SCCACHE_LOG="info"
+
+# Log file for the build server output.
+#SCCACHE_SERVER_LOG="/var/log/sccache-server.log"

@@ -1,0 +1,12 @@
+# Configuration file the scheduler reads. The service refuses to start while
+# this file is absent. See /usr/share/doc/sccache-*/scheduler.conf.example.
+#SCCACHE_SCHEDULER_CONF="/etc/sccache/scheduler.conf"
+
+# Extra arguments for "sccache-dist scheduler".
+#SCCACHE_SCHEDULER_OPTS=""
+
+# Log level for sccache-dist, for example "info" or "trace".
+#SCCACHE_LOG="info"
+
+# Log file for the scheduler output.
+#SCCACHE_SCHEDULER_LOG="/var/log/sccache-scheduler.log"

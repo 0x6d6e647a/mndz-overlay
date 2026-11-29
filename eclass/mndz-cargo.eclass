@@ -5,12 +5,22 @@
 # @MAINTAINER:
 # Anthony Mendez <738092+0x6d6e647a@users.noreply.github.com>
 # @SUPPORTED_EAPIS: 8
-# @BLURB: rewrite Storytold git pins onto fetched checkouts
+# @BLURB: wire Storytold craft git crates into the Cargo build
 # @DESCRIPTION:
-# mndz-cargo_rewrite_patch_git_pins rewrites one-line [patch.*] git pins
-# onto unpacked checkouts and registers a workspace git dependency that
-# Cargo.lock records when that package is already fetched. Ebuilds call it
-# from src_prepare after default. This eclass does not export a phase.
+# Storytold craft apps take their git crates from the crates tarball
+# instead of cargo.eclass's GIT_CRATES. The tarball carries one vendored
+# directory per locked git revision under cargo_home/git/ and a
+# cargo_home/git/sources.toml fragment of [source] replacements.
+# mndz-cargo_git_sources appends that fragment to Cargo's config, so
+# Cargo.toml and Cargo.lock stay as upstream ships them.
+#
+# mndz-cargo_rewrite_patch_git_pins remains for ebuilds that still declare
+# GIT_CRATES. It rewrites one-line [patch.*] git pins onto unpacked
+# checkouts and registers a workspace git dependency that Cargo.lock
+# records when that package is already fetched.
+#
+# Ebuilds call either function from src_prepare after default. This eclass
+# does not export a phase.
 
 case ${EAPI} in
 	8) ;;
@@ -19,6 +29,37 @@ esac
 
 if [[ -z ${_MNDZ_CARGO_ECLASS} ]]; then
 _MNDZ_CARGO_ECLASS=1
+
+# @FUNCTION: mndz-cargo_git_sources
+# @DESCRIPTION:
+# Append ${ECARGO_HOME}/git/sources.toml from the unpacked crates tarball to
+# ${ECARGO_HOME}/config.toml, replacing @ECARGO_HOME@ with ${ECARGO_HOME}.
+# Each [source] pair in that file replaces one locked git revision with its
+# vendored directory. Dies when the file is missing or a directory it names
+# does not exist. Call it from src_prepare after default.
+mndz-cargo_git_sources() {
+	debug-print-function ${FUNCNAME} "$@"
+
+	local fragment="${ECARGO_HOME}/git/sources.toml"
+	[[ -f ${fragment} ]] ||
+		die "${FUNCNAME}: missing ${fragment}; the crates tarball predates vendored git sources"
+	[[ -f ${ECARGO_HOME}/config.toml ]] ||
+		die "${FUNCNAME}: missing ${ECARGO_HOME}/config.toml; cargo_gen_config has not run"
+
+	local line dir
+	while IFS= read -r line; do
+		[[ ${line} =~ ^directory[[:space:]]*=[[:space:]]*\"([^\"]*)\" ]] || continue
+		dir=${BASH_REMATCH[1]//@ECARGO_HOME@/${ECARGO_HOME}}
+		[[ -d ${dir} ]] || die "${FUNCNAME}: missing git source directory ${dir}"
+	done < "${fragment}" || die "${FUNCNAME}: read ${fragment}"
+
+	{
+		echo
+		sed -e "s|@ECARGO_HOME@|${ECARGO_HOME}|g" "${fragment}" ||
+			die "${FUNCNAME}: render ${fragment}"
+	} >> "${ECARGO_HOME}/config.toml" ||
+		die "${FUNCNAME}: append ${fragment} to config.toml"
+}
 
 # @FUNCTION: mndz-cargo_rewrite_patch_git_pins
 # @DESCRIPTION:

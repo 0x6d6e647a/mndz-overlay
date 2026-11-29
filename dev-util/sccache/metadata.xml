@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<use>
+		<flag name="system-zstd">Link against the system zstd. Otherwise build the bundled copy.</flag>
+		<flag name="symlink">Install gcc, g++, cc, and c++ links in /usr/lib/sccache/bin that run sccache.</flag>
+		<flag name="dist-client">Build support for sending compiles to a distributed build cluster.</flag>
+		<flag name="dist-server">Build the sccache-dist scheduler and build server, with OpenRC and systemd service files.</flag>
+		<flag name="redis">Enable the Redis cache backend.</flag>
+		<flag name="memcached">Enable the Memcached cache backend.</flag>
+		<flag name="s3">Enable the Amazon S3 cache backend.</flag>
+		<flag name="gcs">Enable the Google Cloud Storage cache backend.</flag>
+		<flag name="azure">Enable the Azure Blob Storage cache backend.</flag>
+		<flag name="gha">Enable the GitHub Actions cache backend.</flag>
+		<flag name="webdav">Enable the WebDAV cache backend.</flag>
+		<flag name="oss">Enable the Alibaba Cloud OSS cache backend.</flag>
+		<flag name="cos">Enable the Tencent Cloud COS cache backend.</flag>
+	</use>
+	<upstream>
+		<bugs-to>https://github.com/mozilla/sccache/issues</bugs-to>
+		<remote-id type="github">mozilla/sccache</remote-id>
+		<remote-id type="crates">sccache</remote-id>
+	</upstream>
+</pkgmetadata>
