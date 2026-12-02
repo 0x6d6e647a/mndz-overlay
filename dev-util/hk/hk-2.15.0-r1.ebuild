@@ -13,7 +13,10 @@ inherit cargo shell-completion
 
 DESCRIPTION="Git hook manager and project linting tool"
 HOMEPAGE="https://hk.jdx.dev https://github.com/jdx/hk"
-SRC_URI="https://github.com/jdx/hk/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
+# The published crate carries the generated Pkl modules (pkl/Builtins.pkl and
+# pkl/builtins_meta.json) that the GitHub tag archive omits. Without them hk is
+# built without its embedded modules and rejects hk:/Config.pkl imports.
+SRC_URI="https://static.crates.io/crates/${PN}/${P}.crate"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/hk-${PV}/hk-${PV}-crates.tar.xz"
 
 LICENSE="MIT"
@@ -38,6 +41,7 @@ RDEPEND="
 BDEPEND="
 	dev-build/cmake
 	virtual/pkgconfig
+	test? ( dev-vcs/git )
 	bash-completion? ( dev-util/usage )
 	fish-completion? ( dev-util/usage )
 	zsh-completion? ( dev-util/usage )
@@ -50,8 +54,55 @@ src_configure() {
 	# aws-lc-sys jitterentropy #errors when Portage -O2 follows the crate -O0.
 	export AWS_LC_SYS_NO_JITTER_ENTROPY=1
 
+	# Fail the build instead of silently omitting the embedded Pkl modules.
+	export HK_REQUIRE_EMBEDDED_PKL=1
+
 	# Skip the generate-docs helper binary
 	cargo_src_configure --bin hk
+}
+
+src_test() {
+	# Upstream unit tests open the current directory as a git repository, and
+	# the crate has no .git.
+	git init -q || die
+	git add -- . ':!target' || die
+	git -c user.name="Portage" -c user.email="portage@localhost" \
+		commit -q -m "Track test fixtures" || die
+
+	cargo_src_test
+
+	# Check the just-built executable, not an installed hk, with empty caches
+	# and no network. Both public module entry points must resolve.
+	local hk="${S}/$(cargo_target_dir)/hk"
+	[[ -x ${hk} ]] || die "built executable not found: ${hk}"
+
+	local fixture="${T}/embedded-pkl"
+	mkdir -p "${fixture}/project" "${fixture}/home" || die
+	cat > "${fixture}/project/hk.pkl" <<-'EOF' || die
+	amends "hk:/Config.pkl"
+	import "hk:/Builtins.pkl"
+
+	hooks {
+	  ["check"] {
+	    steps {
+	      ["fmt"] = Builtins.prettier
+	    }
+	  }
+	}
+	EOF
+
+	pushd "${fixture}/project" >/dev/null || die
+	git init -q . || die
+	env -i \
+		PATH="${PATH}" \
+		HOME="${fixture}/home" \
+		HK_CACHE_DIR="${fixture}/cache" \
+		HK_PKL_CACHE_DIR="${fixture}/pkl-cache" \
+		HK_STATE_DIR="${fixture}/state" \
+		HK_CONFIG_DIR="${fixture}/config" \
+		HK_PKL_OFFLINE=1 \
+		"${hk}" validate || die "offline hk:/ module validation failed"
+	popd >/dev/null || die
 }
 
 src_install() {
