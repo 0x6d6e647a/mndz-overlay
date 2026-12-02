@@ -51,7 +51,7 @@ LICENSE+="
 	Unicode-3.0 Unlicense WTFPL-2 ZLIB icu public-domain
 "
 SLOT="0"
-KEYWORDS="~amd64 ~ppc ~ppc64 ~riscv ~sparc ~x64-macos ~x86"
+KEYWORDS="~amd64 ~ppc ~ppc64"
 IUSE="test"
 RESTRICT="!test? ( test )"
 

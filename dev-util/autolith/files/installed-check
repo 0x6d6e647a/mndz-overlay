@@ -45,7 +45,7 @@ case "$1" in
 		git clone --no-checkout --no-hardlinks "$share/" "$HOME/clone"
 		test "$(git -C "$HOME/clone" rev-parse HEAD)" = "$(git -C "$share" rev-parse HEAD)"
 		;;
-	forced-recovery)
+	forced-failure)
 		export SMOKE_REAL_SBCL="$AUTOLITH_SBCL"
 		cat > "$HOME/sbcl-shim" <<'SHIM'
 #!/bin/bash
@@ -66,7 +66,35 @@ fi
 exec "$SMOKE_REAL_SBCL" "$@"
 SHIM
 		chmod +x "$HOME/sbcl-shim"
-		AUTOLITH_SBCL="$HOME/sbcl-shim" autolith --version </dev/null
+		version=$(tr -d '[:space:]' < "$share/VERSION")
+		if [[ $version != 0.72.0 && $(printf '%s\n' "$version" 0.72.0 | sort -V | head -n 1) == "$version" ]]; then
+			# Before 0.72.0 a fatal active failure recovered on its own.
+			AUTOLITH_SBCL="$HOME/sbcl-shim" autolith --version </dev/null
+			commit=$(git -C "$share" rev-parse HEAD)
+			set -- "$XDG_DATA_HOME"/autolith/recovery-worktrees/*/
+			test "$#" -eq 1
+			test "$(git -C "$1" rev-parse HEAD)" = "$commit"
+			status=$(git -C "$1" status --porcelain --untracked-files=all)
+			test -z "$status"
+			printf 'Pristine checkout at %s\n' "$commit"
+			exit 0
+		fi
+		# From 0.72.0 recovery runs only on explicit request, so a fatal active
+		# failure must keep its status and point at --pristine without cloning.
+		set +e
+		AUTOLITH_SBCL="$HOME/sbcl-shim" autolith --version </dev/null 2>"$HOME/failure.log"
+		failure=$?
+		set -e
+		cat "$HOME/failure.log" >&2
+		test "$failure" -eq 86
+		grep -Fq 'Injected active execution failure (86)' "$HOME/failure.log"
+		grep -Fq 'Run autolith --pristine to start a pristine session.' "$HOME/failure.log"
+		set -- "$XDG_DATA_HOME"/autolith/recovery-worktrees/*/
+		test ! -e "$1"
+		exit "$failure"
+		;;
+	explicit-recovery)
+		autolith --recovery -- --version </dev/null
 		commit=$(git -C "$share" rev-parse HEAD)
 		set -- "$XDG_DATA_HOME"/autolith/recovery-worktrees/*/
 		test "$#" -eq 1
