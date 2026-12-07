@@ -39,11 +39,12 @@ src_compile() {
 	export OPENCODE_CHANNEL=prod
 	export NODE_OPTIONS=--max-old-space-size=4096
 	# Deps already installed under ${S} via InstallTree deps tarball.
+	# --skip-ripgrep: use rg from RDEPEND; build.ts would download a copy to embed.
 	cd packages/cli || die
 	if use webui; then
-		bun-1.4.4 --bun-1.4.4 ./script/build.ts --single --skip-install || die
+		bun-1.4.4 --bun ./script/build.ts --single --skip-install --skip-ripgrep || die "opencode build failed"
 	else
-		bun-1.4.4 --bun-1.4.4 ./script/build.ts --single --skip-install --skip-web-ui || die
+		bun-1.4.4 --bun ./script/build.ts --single --skip-install --skip-ripgrep --skip-web-ui || die "opencode build failed"
 	fi
 }
 
