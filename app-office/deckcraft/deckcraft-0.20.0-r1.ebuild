@@ -65,7 +65,7 @@ src_prepare() {
 }
 
 src_compile() {
-	export CRAFT_FONTS_DIR=/usr/share/craft-fonts
+	export CRAFT_FONTS_DIR="${BROOT}/usr/share/craft-fonts"
 	export CRAFT_FONTS_REQUIRED=1
 	local -a pkgs=()
 	use gui && pkgs+=( -p deckcraft )
