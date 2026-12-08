@@ -13,7 +13,6 @@ DESCRIPTION="Cargo subcommand for LLVM source-based code coverage"
 HOMEPAGE="https://github.com/taiki-e/cargo-llvm-cov"
 SRC_URI="https://github.com/taiki-e/cargo-llvm-cov/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/cargo-llvm-cov-${PV}/cargo-llvm-cov-${PV}-crates.tar.xz"
-SRC_URI+=" ${CARGO_CRATE_URIS}"
 
 LICENSE="|| ( Apache-2.0 MIT )"
 # Dependent crate licenses
@@ -35,21 +34,6 @@ src_prepare() {
 	# src_install installs this copy and src_test sources it.
 	cp "${FILESDIR}/cargo-llvm-cov" "${T}/cargo-llvm-cov" || die
 	hprefixify "${T}/cargo-llvm-cov"
-
-	if [[ -v GIT_CRATES[test-helper] ]]; then
-		# cargo.eclass patches the GIT_CRATES URL without the .git suffix.
-		# Cargo.toml names https://github.com/taiki-e/test-helper.git, so that
-		# patch does not apply and an offline build tries to clone the repo.
-		local uri commit dir
-		IFS=';' read -r uri commit dir <<< "${GIT_CRATES[test-helper]}"
-		[[ -n ${commit} ]] || die "test-helper GIT_CRATES entry has no commit"
-		: "${dir:=test-helper-%commit%}"
-		local needle="git = \"https://github.com/taiki-e/test-helper.git\", rev = \"${commit}\""
-		local path="${WORKDIR}/${dir//%commit%/${commit}}"
-		grep -F -q "${needle}" Cargo.toml || die "test-helper git pin not found in Cargo.toml"
-		sed -i -e "s|${needle}|path = \"${path}\"|" Cargo.toml || die
-		grep -F -q "path = \"${path}\"" Cargo.toml || die "test-helper path rewrite failed"
-	fi
 }
 
 src_test() {
@@ -59,7 +43,9 @@ src_test() {
 		commit -m "Track test fixtures" || die
 	. "${T}/cargo-llvm-cov" || die
 	cargo_llvm_cov_lookup || die
-	local CARGO_SKIP_TESTS=( trybuild ui_test )
+	# dep_coverage needs dependencies in Cargo's registry directory. The
+	# default report filter ignores vendored crates.
+	local CARGO_SKIP_TESTS=( trybuild ui_test dep_coverage )
 	cargo_src_test
 }
 
