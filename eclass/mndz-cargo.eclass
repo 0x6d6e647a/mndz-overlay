@@ -14,12 +14,16 @@
 # mndz-cargo_git_sources appends that fragment to Cargo's config, so
 # Cargo.toml and Cargo.lock stay as upstream ships them.
 #
+# An app that pins storytold/craft-i18n also has its translations and proofing
+# data in the tarball, under cargo_home/craft-i18n/. Its ebuild lists the
+# languages in CRAFT_LANGS and calls mndz-cargo_language_data.
+#
 # mndz-cargo_rewrite_patch_git_pins remains for ebuilds that still declare
 # GIT_CRATES. It rewrites one-line [patch.*] git pins onto unpacked
 # checkouts and registers a workspace git dependency that Cargo.lock
 # records when that package is already fetched.
 #
-# Ebuilds call either function from src_prepare after default. This eclass
+# Ebuilds call these functions from src_prepare after default. This eclass
 # does not export a phase.
 
 case ${EAPI} in
@@ -29,6 +33,27 @@ esac
 
 if [[ -z ${_MNDZ_CARGO_ECLASS} ]]; then
 _MNDZ_CARGO_ECLASS=1
+
+# @ECLASS_VARIABLE: CRAFT_LANGS
+# @PRE_INHERIT
+# @DEFAULT_UNSET
+# @DESCRIPTION:
+# Space-separated L10N tags of the translations in the crates tarball. Each one
+# becomes an l10n_<tag> USE flag that is enabled by default. English is built
+# in and has no flag. mndz-overlay-manager writes this list.
+
+# @FUNCTION: _mndz-cargo_set_iuse
+# @INTERNAL
+# @DESCRIPTION:
+# Add the CRAFT_LANGS flags to IUSE.
+_mndz-cargo_set_iuse() {
+	local tag
+	for tag in ${CRAFT_LANGS}; do
+		IUSE+=" +l10n_${tag}"
+	done
+}
+_mndz-cargo_set_iuse
+unset -f _mndz-cargo_set_iuse
 
 # @FUNCTION: mndz-cargo_git_sources
 # @DESCRIPTION:
@@ -59,6 +84,69 @@ mndz-cargo_git_sources() {
 			die "${FUNCNAME}: render ${fragment}"
 	} >> "${ECARGO_HOME}/config.toml" ||
 		die "${FUNCNAME}: append ${fragment} to config.toml"
+}
+
+# @FUNCTION: mndz-cargo_language_data
+# @DESCRIPTION:
+# Point the build at ${ECARGO_HOME}/craft-i18n from the unpacked crates tarball
+# and delete the translations whose l10n_* flags are all disabled. With
+# USE=test every translation stays, because upstream's tests expect the
+# complete set. Exports CRAFT_I18N_DIR, and CRAFT_I18N_REQUIRED=1 when a
+# translation is left, so that missing data fails the build. Proofing data
+# does not depend on L10N. Dies when the data is missing or its catalogs and
+# CRAFT_LANGS disagree. Call it from src_prepare after mndz-cargo_git_sources.
+mndz-cargo_language_data() {
+	debug-print-function ${FUNCNAME} "$@"
+
+	local data="${ECARGO_HOME}/craft-i18n" dir
+	for dir in "${data}" "${data}"/locales "${data}"/language-data; do
+		[[ -d ${dir} ]] ||
+			die "${FUNCNAME}: missing ${dir}; the crates tarball has no language data"
+	done
+
+	local tag locale
+	local -A listed=() enabled=()
+	for tag in ${CRAFT_LANGS}; do
+		# Upstream names Chinese by script, L10N by region.
+		case ${tag} in
+			zh-CN) locale=zh-hans ;;
+			zh-HK|zh-TW) locale=zh-hant ;;
+			*) locale=${tag,,} ;;
+		esac
+		[[ -f ${data}/locales/${locale}/${PN}.tsv ]] ||
+			die "${FUNCNAME}: CRAFT_LANGS lists ${tag}, but there is no ${locale} catalog"
+		listed[${locale}]=1
+		if use "l10n_${tag}"; then
+			enabled[${locale}]=1
+		fi
+	done
+
+	local -a disabled=()
+	for dir in "${data}"/locales/*/; do
+		[[ -d ${dir} ]] || continue
+		locale=${dir%/}
+		locale=${locale##*/}
+		[[ -n ${listed[${locale}]} ]] ||
+			die "${FUNCNAME}: CRAFT_LANGS does not list the ${locale} catalog"
+		[[ -n ${enabled[${locale}]} ]] || disabled+=( "${locale}" )
+	done
+
+	local kept=$(( ${#listed[@]} - ${#disabled[@]} ))
+	if in_iuse test && use test; then
+		kept=${#listed[@]}
+		if [[ ${#disabled[@]} -gt 0 ]]; then
+			elog "USE=test includes all languages, whatever L10N selects."
+		fi
+	else
+		for locale in "${disabled[@]}"; do
+			rm -r "${data}/locales/${locale}" || die
+		done
+	fi
+
+	export CRAFT_I18N_DIR="${data}"
+	if [[ ${kept} -gt 0 ]]; then
+		export CRAFT_I18N_REQUIRED=1
+	fi
 }
 
 # @FUNCTION: mndz-cargo_rewrite_patch_git_pins

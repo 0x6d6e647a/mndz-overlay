@@ -82,9 +82,10 @@ LICENSE+="
 	Apache-2.0 Apache-2.0-with-LLVM-exceptions BSD-2 BSD Boost-1.0
 	CDLA-Permissive-2.0 IJG ISC MIT MPL-2.0 Unicode-3.0 ZLIB
 "
-# assets/fonts are OFL-1.1. assets/hyphenation embeds the public-domain
-# Moby Hyphenator II list and patterns trained from it.
-LICENSE+="OFL-1.1 public-domain CC0-1.0"
+# assets/fonts are OFL-1.1. The rest is embedded proofing data: SCOWL word lists
+# with Ispell affix files, the public-domain Moby Hyphenator II list, CC0-1.0
+# patterns trained from it, and BSD or MIT hyphenation patterns.
+LICENSE+="OFL-1.1 SCOWL Ispell BSD MIT public-domain CC0-1.0"
 SLOT="0"
 KEYWORDS="-* ~amd64 ~arm ~arm64 ~loong ~ppc64 ~riscv ~s390 ~sparc ~x86"
 IUSE="+gui +cli +portal +X +wayland test"
@@ -121,7 +122,7 @@ src_prepare() {
 }
 
 src_compile() {
-	export CRAFT_FONTS_DIR=/usr/share/craft-fonts
+	export CRAFT_FONTS_DIR="${BROOT}/usr/share/craft-fonts"
 	export CRAFT_FONTS_REQUIRED=1
 	local -a pkgs=()
 	use gui && pkgs+=( -p wordcraft )
