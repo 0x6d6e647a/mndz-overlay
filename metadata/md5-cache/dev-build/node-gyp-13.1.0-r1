@@ -3,6 +3,7 @@ DEFINED_PHASES=install test unpack
 DESCRIPTION=Node.js native addon build tool
 EAPI=8
 HOMEPAGE=https://github.com/nodejs/node-gyp
+INHERIT=prefix
 IUSE=test
 KEYWORDS=~amd64 ~arm ~arm64 ~loong ~ppc64 ~riscv ~x64-macos ~x86
 LICENSE=MIT
@@ -10,4 +11,5 @@ RDEPEND=>=net-libs/nodejs-22.22.2[npm] dev-lang/python
 RESTRICT=!test? ( test )
 SLOT=0
 SRC_URI=https://registry.npmjs.org/node-gyp/-/node-gyp-13.1.0.tgz -> node-gyp-13.1.0.tgz https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/node-gyp-13.1.0/node-gyp-13.1.0-deps.tar.xz
-_md5_=a1160bd1cfc3de221a3a22a912751c34
+_eclasses_=prefix	2765cb74ebcf9f9ac73893d4503c8cb6
+_md5_=275807c5322cc6ea2c5f29326356ce7a

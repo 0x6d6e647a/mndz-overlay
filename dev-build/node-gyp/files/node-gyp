@@ -1,0 +1,5 @@
+#!/bin/sh
+[ -n "${npm_config_nodedir}" ] || export npm_config_nodedir=/usr
+[ -n "${npm_config_python}" ] || export npm_config_python=/usr/bin/python3
+[ -n "${PYTHON}" ] || export PYTHON=/usr/bin/python3
+exec node @ENTRY@ "$@"

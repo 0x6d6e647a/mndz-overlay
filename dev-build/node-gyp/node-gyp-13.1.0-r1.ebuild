@@ -3,6 +3,8 @@
 
 EAPI=8
 
+inherit prefix
+
 DESCRIPTION="Node.js native addon build tool"
 HOMEPAGE="https://github.com/nodejs/node-gyp"
 SRC_URI="
@@ -44,16 +46,13 @@ src_install() {
 	local gyp_js
 	gyp_js="$(find "${ED}/usr" -type f -path '*/node_modules/node-gyp/bin/node-gyp.js' -print -quit)" || die
 	[[ -n ${gyp_js} ]] || die "node-gyp.js not found after npm install"
-	local gyp_rel="${gyp_js#"${ED}"}"
 
 	rm -f "${ED}/usr/bin/node-gyp" "${ED}/usr/sbin/node-gyp" || die
-	cat > "${T}/node-gyp" <<-EOF || die
-	#!/bin/sh
-	[ -n "\${npm_config_nodedir}" ] || export npm_config_nodedir=/usr
-	[ -n "\${npm_config_python}" ] || export npm_config_python=/usr/bin/python3
-	[ -n "\${PYTHON}" ] || export PYTHON=/usr/bin/python3
-	exec node ${gyp_rel} "\$@"
-	EOF
+	cp "${FILESDIR}/node-gyp" "${T}/node-gyp" || die
+	# Substitute the entrypoint without EPREFIX, before hprefixify, so that
+	# hprefixify adds EPREFIX to it exactly once along with the defaults.
+	sed -i -e "s|@ENTRY@|${gyp_js#"${ED}"}|" "${T}/node-gyp" || die
+	hprefixify "${T}/node-gyp"
 	newbin "${T}/node-gyp" node-gyp
 }
 
