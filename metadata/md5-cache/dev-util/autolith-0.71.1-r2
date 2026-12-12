@@ -12,4 +12,4 @@ RESTRICT=!test? ( test )
 SLOT=0
 SRC_URI=https://github.com/luciusmagn/autolith/archive/refs/tags/v0.71.1.tar.gz -> autolith-0.71.1.tar.gz https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/autolith-0.71.1/autolith-0.71.1-deps.tar.xz
 _eclasses_=toolchain-funcs	58a918e3a42d0156f010dcfd43725be5
-_md5_=ae39f9eededec413edbe4b1c94c7713d
+_md5_=54c714f023959dfbc79e352b0f0064c1

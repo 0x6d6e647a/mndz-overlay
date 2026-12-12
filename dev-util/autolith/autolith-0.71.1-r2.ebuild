@@ -51,13 +51,13 @@ LICENSE+="
 	Unicode-3.0 Unlicense WTFPL-2 ZLIB icu public-domain
 "
 SLOT="0"
-KEYWORDS="~amd64 ~ppc ~ppc64 ~riscv ~sparc ~x64-macos ~x86"
+KEYWORDS="~amd64 ~ppc ~ppc64"
 IUSE="test"
 RESTRICT="!test? ( test )"
 
 # Floor matches upstream sbcl.version at this tag; subslot rebuild on SBCL PV.
 RDEPEND="
-	>=dev-lisp/sbcl-2.6.10:=[source]
+	>=dev-lisp/sbcl-2.6.6:=[source]
 	dev-libs/openssl:=
 	sys-apps/bubblewrap
 	dev-vcs/git
@@ -76,7 +76,7 @@ src_prepare() {
 	# the actual lisp-implementation-version for identity stamping.
 	local floor host_pv
 	floor=$(tr -d '[:space:]' < sbcl.version) || die
-	: "${SBCL_HOME:=/usr/$(get_libdir)/sbcl}"
+	: "${SBCL_HOME:=${BROOT}/usr/$(get_libdir)/sbcl}"
 	export SBCL_HOME
 	host_pv=$(
 		sbcl --noinform --no-userinit --no-sysinit --non-interactive \
@@ -86,7 +86,7 @@ src_prepare() {
 	host_pv=$(echo "${host_pv}" | tr -d '[:space:]')
 
 	ver_test "${host_pv}" -ge "${floor}" ||
-		die "host SBCL ${host_pv} is older than Autolith floor ${floor} (need >=dev-lisp/sbcl-2.6.10:=[source]-${floor}[source])"
+		die "host SBCL ${host_pv} is older than Autolith floor ${floor} (need >=dev-lisp/sbcl-2.6.6:=[source]-${floor}[source])"
 
 	# Stamp build-time identity into the tree (build ≡ run ≡ sources).
 	printf '%s\n' "${host_pv}" > sbcl.version || die
@@ -102,7 +102,7 @@ set -euo pipefail
 
 fail() {
 	printf 'Autolith (Gentoo package): %s\n' "$1" >&2
-	printf 'Install >=dev-lisp/sbcl-2.6.10:=[source] with USE=source; do not use bin/autolith-runtime --install.\n' >&2
+	printf 'Install >=dev-lisp/sbcl-2.6.6:=[source] with USE=source; do not use bin/autolith-runtime --install.\n' >&2
 	exit 1
 }
 
@@ -144,7 +144,7 @@ fi
 
 sbcl_command=${AUTOLITH_SBCL:-}
 if [[ -z "$sbcl_command" ]]; then
-	sbcl_command=$(command -v sbcl 2>/dev/null) || fail "SBCL not found; set AUTOLITH_SBCL or install >=dev-lisp/sbcl-2.6.10:=[source]."
+	sbcl_command=$(command -v sbcl 2>/dev/null) || fail "SBCL not found; set AUTOLITH_SBCL or install >=dev-lisp/sbcl-2.6.6:=[source]."
 fi
 [[ -x "$sbcl_command" ]] || fail "AUTOLITH_SBCL does not name an executable."
 
@@ -553,16 +553,16 @@ QLOT_00_FHS
 	git update-ref refs/heads/master HEAD || die
 
 	# --- Synthetic SBCL source root (USE=source layout) ---
-	local gentoo_src="/usr/$(get_libdir)/sbcl/src"
+	local gentoo_src="${BROOT}/usr/$(get_libdir)/sbcl/src"
 	[[ -d ${gentoo_src} ]] ||
-		die "Gentoo SBCL sources missing at ${gentoo_src}; need USE=source on >=dev-lisp/sbcl-2.6.10:=[source]"
+		die "Gentoo SBCL sources missing at ${gentoo_src}; need USE=source on >=dev-lisp/sbcl-2.6.6:=[source]"
 	mkdir -p "${T}/sbcl-source-root" || die
 	printf '"%s"\n' "${host_pv}" > "${T}/sbcl-source-root/version.lisp-expr" || die
 	ln -sfn "${gentoo_src}" "${T}/sbcl-source-root/src" || die
 
 	# Export env for core builds and later install.
 	# SBCL_HOME is required for nested sbcl children under a clean Portage env.
-	: "${SBCL_HOME:=/usr/$(get_libdir)/sbcl}"
+	: "${SBCL_HOME:=${BROOT}/usr/$(get_libdir)/sbcl}"
 	export SBCL_HOME
 	export AUTOLITH_SBCL="$(command -v sbcl)"
 	export AUTOLITH_SBCL_SOURCE_ROOT="${T}/sbcl-source-root"
@@ -753,7 +753,7 @@ src_test() {
 	export HOME="${T}/home"
 	export XDG_DATA_HOME="${T}/xdg-data"
 
-	: "${SBCL_HOME:=/usr/$(get_libdir)/sbcl}"
+	: "${SBCL_HOME:=${BROOT}/usr/$(get_libdir)/sbcl}"
 	export SBCL_HOME
 	sbcl --noinform --no-userinit --no-sysinit --non-interactive \
 		--eval "(load \"${S}/.qlot/setup.lisp\")" \
