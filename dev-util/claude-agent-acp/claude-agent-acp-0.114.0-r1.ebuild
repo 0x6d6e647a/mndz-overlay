@@ -3,6 +3,8 @@
 
 EAPI=8
 
+inherit prefix
+
 DESCRIPTION="ACP adapter for the Claude Agent SDK"
 HOMEPAGE="https://github.com/agentclientprotocol/claude-agent-acp"
 SRC_URI="
@@ -72,14 +74,11 @@ src_install() {
 			rm -f "${ED}/usr/bin/claude-agent-acp" || die "could not remove npm bin"
 			local entries=( "${ED}"/usr/lib*/node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js )
 			[[ ${#entries[@]} -eq 1 && -f ${entries[0]} ]] || die "adapter entrypoint missing"
-			local entry="${entries[0]#"${ED}"}"
-			cat > "${T}/claude-agent-acp" <<EOF || die "could not write claude-agent-acp wrapper"
-#!/bin/sh
-if [ -z "\${CLAUDE_CODE_EXECUTABLE+x}" ]; then
-	export CLAUDE_CODE_EXECUTABLE=/opt/bin/claude
-fi
-exec node "${entry}" "\$@"
-EOF
+			cp "${FILESDIR}/claude-agent-acp" "${T}/claude-agent-acp" || die "could not copy claude-agent-acp wrapper"
+			# Substitute the entrypoint without EPREFIX, before hprefixify, so that
+			# hprefixify adds EPREFIX to it exactly once along with the default.
+			sed -i -e "s|@ENTRY@|${entries[0]#"${ED}"}|" "${T}/claude-agent-acp" || die
+			hprefixify "${T}/claude-agent-acp"
 			dobin "${T}/claude-agent-acp"
 		fi
 	fi
