@@ -50,6 +50,17 @@ BDEPEND="
 # rust does not use *FLAGS from make.conf, silence portage warning
 QA_FLAGS_IGNORED="usr/bin/mise"
 
+src_prepare() {
+	default
+
+	# rustc 1.94 through 1.99 nest ManuallyDrop one field deeper, so laying
+	# out mise's nested async futures passes the default limit of 128 when
+	# self_update is off (rust-lang/rust#152942; fixed in 1.100).
+	if ! grep -q 'recursion_limit' src/main.rs; then
+		sed -i '1i #![recursion_limit = "256"]' src/main.rs || die
+	fi
+}
+
 src_configure() {
 	# Prefer system OpenSSL/zstd (not crate-vendored).
 	export OPENSSL_NO_VENDOR=1
