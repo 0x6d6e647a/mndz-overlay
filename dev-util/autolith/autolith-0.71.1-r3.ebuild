@@ -21,8 +21,8 @@ LICENSE="ISC"
 # (not one line per crate); .qlot software + colorlisp vendor as follows.
 # ISC: autolith, cl-colorist, cl-exec-sandbox, clifff, clinedi, colorlisp,
 #	mcparen, sbcl-workers, sexp-store
-# COLL-Attribution: cl-jobpond, colordiff, idsmall, parenchek,
-#	sbcl-generations, sexp-config
+# COLL-Attribution: cl-jobpond, colordiff, datalisp, idsmall, lisp-layout,
+#	parenchek, sbcl-generations, sexp-config
 # MIT: bordeaux-threads, cffi, closer-mop, dexador, serapeum, 3bz, babel,
 #	cl+ssl, cl-tga, deflate, fast-http, fast-io, global-vars, idna, iterate,
 #	parse-declarations, pngload, split-sequence, static-vectors, swap-bytes,
@@ -174,6 +174,7 @@ EOF
            #:call-with-translated-source-namestring
            #:stash-dump-source-root
            #:relocate-to-live-source-root
+           #:install-live-source-root-record
            #:*dump-source-root*))
 
 (in-package #:autolith-gentoo-fhs)
@@ -324,6 +325,79 @@ EOF
         (set-symbol-value "QUICKLISP-CLIENT" "*LOCAL-PROJECT-DIRECTORIES*"
                           (list index-dir)))
       t)))
+
+;;; Image records that name their source root must name the live share, not the
+;;; dump root, or the installed core fails its own probe. Translation needs both
+;;; AUTOLITH_DUMP_SOURCE_ROOT and AUTOLITH_LIVE_SOURCE_ROOT and a root whose
+;;; truename is the dump root's, so saved cores at run time and records without
+;;; :source-root keep the original behavior.
+(defvar *original-image-build-record* nil)
+(defvar *original-image-build-record-compatible-p* nil)
+
+(defun directory-truename (root)
+  (let ((actual (ignore-errors (truename (uiop:ensure-directory-pathname root)))))
+    (and actual (uiop:ensure-directory-pathname actual))))
+
+(defun source-root-translation (source-root)
+  "Return the dump and live root namestrings when SOURCE-ROOT is the dump root."
+  (let ((dump (dump-source-root-from-env))
+        (live (live-share-root)))
+    (when (and dump live source-root)
+      (let ((dump-actual (directory-truename dump))
+            (given-actual (directory-truename source-root)))
+        (when (and dump-actual given-actual
+                   (string= (namestring dump-actual) (namestring given-actual)))
+          (values (uiop:native-namestring dump-actual)
+                  (uiop:native-namestring live)))))))
+
+(defun record-source-root-tail (record)
+  "Return the property tail holding RECORD's :source-root, or NIL."
+  (and (consp record)
+       (ignore-errors
+        (and (evenp (list-length (rest record)))
+             (nth-value 2 (get-properties (rest record) '(:source-root)))))))
+
+(defun record-with-source-root (record namestring)
+  (cons (first record)
+        (loop for (key value) on (rest record) by #'cddr
+              append (list key (if (eq key :source-root) namestring value)))))
+
+(defun image-record-function (name)
+  (let* ((package (find-package "SBCL-GENERATIONS"))
+         (symbol (and package
+                      (multiple-value-bind (symbol status) (find-symbol name package)
+                        (and (eq status :external) symbol)))))
+    (unless (and symbol (fboundp symbol))
+      (error "SBCL-GENERATIONS:~A is missing; update the Gentoo live source-root record wrapper."
+             name))
+    symbol))
+
+(defun install-live-source-root-record ()
+  (let ((build (image-record-function "IMAGE-BUILD-RECORD"))
+        (compatible (image-record-function "IMAGE-BUILD-RECORD-COMPATIBLE-P")))
+    (unless *original-image-build-record*
+      (let ((original-build (fdefinition build))
+            (original-compatible (fdefinition compatible)))
+        (setf *original-image-build-record* original-build
+              *original-image-build-record-compatible-p* original-compatible
+              (fdefinition build)
+              (lambda (source-root &rest arguments)
+                (let ((record (apply original-build source-root arguments))
+                      (live (nth-value 1 (source-root-translation source-root))))
+                  (if (and live (record-source-root-tail record))
+                      (record-with-source-root record live)
+                      record)))
+              (fdefinition compatible)
+              (lambda (record source-root &rest arguments)
+                (multiple-value-bind (dump live) (source-root-translation source-root)
+                  (let ((tail (and dump (record-source-root-tail record))))
+                    (apply original-compatible
+                           (if (and tail (equal (second tail) live))
+                               (record-with-source-root record dump)
+                               record)
+                           source-root
+                           arguments)))))))
+    t))
 GENTOO_FHS_LISP
 
 	python3 - <<'GENTOO_PATCH_PY' || die "failed to patch Autolith image entry for relocatable runtime"
@@ -399,6 +473,15 @@ replace_once(
   (load (merge-pathnames "script/gentoo-fhs.lisp" source-root))
   (uiop:symbol-call '#:autolith-gentoo-fhs '#:install-compile-namestring-hook)
   (load (merge-pathnames "script/build-sandbox.lisp" source-root))""",
+)
+
+replace_once(
+    "script/build-active.lisp",
+    """  (asdf:load-system :autolith)
+""",
+    """  (asdf:load-system :autolith)
+  (uiop:symbol-call '#:autolith-gentoo-fhs '#:install-live-source-root-record)
+""",
 )
 
 replace_once(
@@ -519,8 +602,6 @@ QLOT_00_FHS
 	rm -f script/install script/bootstrap script/bootstrap.lisp \
 		script/qlot-install.lisp script/build-fff script/build-fff.lisp || die
 	rm -f sbcl-source.sha256 AGENTS.md AUTOLITH.org || die
-	find docs -mindepth 1 -maxdepth 1 ! -name onboarding-sources.org \
-		! -name system-prompt.org ! -name request-context.org -exec rm -rf -- {} + || die
 	cp "${FILESDIR}/gentoo-bootstrap" script/bootstrap || die
 	chmod 0755 script/bootstrap || die
 
@@ -720,7 +801,15 @@ EOF
 
 	local staged_status packaged_head
 	packaged_head=$(git -c safe.directory="${sharedir}" -C "${sharedir}" rev-parse HEAD) || die
-	sbcl --noinform --no-userinit --no-sysinit --script "${FILESDIR}/validate-install.lisp" \
+	# The staged active core probes the staged share: map it to the live root
+	# its record names, and let Git provenance read the staged repository.
+	AUTOLITH_DUMP_SOURCE_ROOT="${ED}${autolith_share}" \
+		AUTOLITH_LIVE_SOURCE_ROOT="${EPREFIX}${autolith_share}" \
+		GIT_CONFIG_COUNT=2 \
+		GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="${sharedir}" \
+		GIT_CONFIG_KEY_1=safe.directory GIT_CONFIG_VALUE_1="${sharedir}/.git" \
+		GIT_OPTIONAL_LOCKS=0 \
+		sbcl --noinform --no-userinit --no-sysinit --script "${FILESDIR}/validate-install.lisp" \
 		"${sharedir}/" "${ED}${autolith_libdir}/cores/" "${packaged_head}" ||
 		die "Autolith staged runtime validation failed"
 

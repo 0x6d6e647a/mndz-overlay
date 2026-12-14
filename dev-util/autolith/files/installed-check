@@ -41,7 +41,10 @@ case "$1" in
 		fi
 		;;
 	clone)
-		test "$(stat -c %u "$share/.git")" -eq 0
+		# The packaged .git belongs to the owner of the installed prefix root:
+		# root for a native install, the prefix owner in Gentoo Prefix.
+		prefix_root=${share%/usr/share/autolith}/
+		test "$(stat -c %u "$share/.git")" -eq "$(stat -c %u "$prefix_root")"
 		git clone --no-checkout --no-hardlinks "$share/" "$HOME/clone"
 		test "$(git -C "$HOME/clone" rev-parse HEAD)" = "$(git -C "$share" rev-parse HEAD)"
 		;;
