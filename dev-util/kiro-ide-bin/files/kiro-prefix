@@ -1,0 +1,5 @@
+#!/bin/sh
+# Electron bundles a fontconfig that reads the host's fonts directory, so
+# put the prefix's first. hprefixify adds EPREFIX to each path below.
+export FONTCONFIG_PATH="/etc/fonts${FONTCONFIG_PATH:+:${FONTCONFIG_PATH}}"
+exec /usr/share/kiro/bin/kiro "$@"

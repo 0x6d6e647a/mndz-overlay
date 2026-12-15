@@ -3,7 +3,7 @@
 
 EAPI=8
 
-inherit desktop
+inherit desktop prefix
 
 DESCRIPTION="Kiro IDE desktop editor (prebuilt binary)"
 HOMEPAGE="https://kiro.dev/"
@@ -26,6 +26,8 @@ RESTRICT="bindist mirror strip"
 
 # * covers the installed tree, including nested ELF files.
 QA_PREBUILT="usr/share/kiro/*"
+
+BDEPEND="prefix? ( dev-util/patchelf )"
 
 RDEPEND="
 	>=sys-libs/glibc-2.34
@@ -88,6 +90,31 @@ src_prepare() {
 		rm -rf resources/app/extensions/microsoft-authentication \
 			|| die "rm microsoft-authentication"
 	fi
+
+	# Kiro reads its update policy from a hardcoded path, once in the main
+	# process and once in the CLI; neither file is in product.json's
+	# checksums. Stop if upstream moves the path, so the installed policy
+	# is never silently ignored. In a prefix, read the policy under EPREFIX.
+	local policy='"/etc/kiro/policy.json"' found n
+	local want=(
+		resources/app/out/mainImpl.js
+		resources/app/out/vs/code/node/cliProcessMain.js
+	)
+	found=$(grep -rlF -- "${policy}" . | sed -e 's|^\./||' | LC_ALL=C sort)
+	if [[ ${found} != "$(printf '%s\n' "${want[@]}")" ]]; then
+		die "policy path: expected only in ${want[*]}, found in: ${found//$'\n'/ }"
+	fi
+	for f in "${want[@]}"; do
+		n=$(grep -oF -- "${policy}" "${f}" | wc -l) || die "count ${f}"
+		[[ ${n} -eq 1 ]] || die "policy path: ${n} copies in ${f}, expected 1"
+	done
+	if use prefix; then
+		sed -i -e "s|\"/etc/kiro/policy\.json\"|\"${EPREFIX}/etc/kiro/policy.json\"|g" \
+			"${want[@]}" || die "sed policy path"
+		if grep -rlF -- "${policy}" .; then
+			die "policy path: unprefixed copies remain in the files above"
+		fi
+	fi
 }
 
 src_install() {
@@ -100,7 +127,30 @@ src_install() {
 	# mode 4755 helper; this package does not chmod it.
 	fperms 0755 /usr/share/kiro/chrome-sandbox
 
-	dosym /usr/share/kiro/bin/kiro /usr/bin/kiro
+	# A prefix on an older host would start these with the host's loader,
+	# whose glibc is too old. Use the prefix's. chrome-sandbox needs only
+	# glibc 2.4, and an operator may make it setuid root, which must not
+	# trust a loader the prefix owner can replace.
+	if use prefix; then
+		local interp f
+		interp=$(patchelf --print-interpreter "${EPREFIX}/bin/bash") || die
+		while IFS= read -r -d '' f; do
+			[[ ${f##*/} == chrome-sandbox ]] && continue
+			patchelf --print-interpreter "${f}" &>/dev/null || continue
+			patchelf --set-interpreter "${interp}" "${f}" || die "patchelf ${f}"
+			einfo "interpreter set: ${f#"${ED}"}"
+		done < <(find "${ED}/usr/share/kiro" -type f -perm -u+x -print0)
+	fi
+
+	# In a prefix, the command is a wrapper that also points the bundled
+	# fontconfig at the prefix's fonts directory.
+	if use prefix; then
+		cp "${FILESDIR}/kiro-prefix" "${T}/kiro" || die
+		hprefixify "${T}/kiro"
+		dobin "${T}/kiro"
+	else
+		dosym -r /usr/share/kiro/bin/kiro /usr/bin/kiro
+	fi
 
 	newicon -s 1024 resources/app/resources/linux/code.png kiro.png
 
@@ -109,7 +159,7 @@ src_install() {
 		Name=Kiro
 		Comment=Kiro IDE
 		GenericName=Text Editor
-		Exec=/usr/bin/kiro --ozone-platform-hint=auto %F
+		Exec=${EPREFIX}/usr/bin/kiro --ozone-platform-hint=auto %F
 		Icon=kiro
 		Type=Application
 		StartupNotify=true

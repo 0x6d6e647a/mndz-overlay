@@ -1,8 +1,9 @@
+BDEPEND=prefix? ( dev-util/patchelf )
 DEFINED_PHASES=install postinst prepare
 DESCRIPTION=Kiro IDE desktop editor (prebuilt binary)
 EAPI=8
 HOMEPAGE=https://kiro.dev/
-INHERIT=desktop
+INHERIT=desktop prefix
 IUSE=+command-sandbox microsoft-auth
 KEYWORDS=-* ~amd64 ~arm64
 LICENSE=all-rights-reserved
@@ -10,5 +11,5 @@ RDEPEND=>=sys-libs/glibc-2.34 app-accessibility/at-spi2-core app-crypt/libsecret
 RESTRICT=bindist mirror strip
 SLOT=0
 SRC_URI=amd64? ( https://prod.download.desktop.kiro.dev/releases/stable/linux-x64/signed/1.6.8/tar/kiro-ide-1.6.8-stable-linux-x64.tar.gz ) arm64? ( https://prod.download.desktop.kiro.dev/releases/stable/linux-arm64/signed/1.6.8/tar/kiro-ide-1.6.8-stable-linux-arm64.tar.gz )
-_eclasses_=desktop	e447b5f77146d69797e9f03ff177f3f1
-_md5_=0bef51c18fb4d65f9f55ef026589fba9
+_eclasses_=desktop	e447b5f77146d69797e9f03ff177f3f1	prefix	2765cb74ebcf9f9ac73893d4503c8cb6
+_md5_=732c89f5e4e0cb2d439ea664b257a351
