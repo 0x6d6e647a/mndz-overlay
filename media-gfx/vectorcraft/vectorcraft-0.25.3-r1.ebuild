@@ -23,7 +23,7 @@ LICENSE+="
 # assets/icons embeds Lucide SVGs (ISC). Feather-derived icons are MIT.
 LICENSE+="ISC"
 SLOT="0"
-KEYWORDS="-* ~amd64 ~arm ~arm64 ~loong ~ppc64 ~riscv ~s390 ~sparc ~x86"
+KEYWORDS="-* ~amd64 ~arm ~arm64 ~ppc64 ~x86"
 IUSE="+gui +cli +portal +X +wayland test"
 REQUIRED_USE="|| ( gui cli ) gui? ( || ( X wayland ) )"
 RESTRICT="!test? ( test )"
