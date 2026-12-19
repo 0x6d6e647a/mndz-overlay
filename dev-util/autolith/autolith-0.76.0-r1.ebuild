@@ -19,12 +19,22 @@ SRC_URI="
 LICENSE="ISC"
 # Inventoried projects (token). Autolith ISC; fff MIT; fff-c unique crate SPDX
 # (not one line per crate); .qlot software + colorlisp vendor as follows.
-# ISC: autolith, cl-colorist, cl-exec-sandbox, clifff, clinedi, colorlisp,
-#	mcparen, sbcl-workers, sexp-store
-# COLL-Attribution: cl-jobpond, colordiff, datalisp, idsmall, lisp-layout,
-#	parenchek, sbcl-generations, sexp-config
+# ISC: autolith, cl-colorist, cl-exec-sandbox, clifff, colorlisp,
+#	cl-resources, cl-worktree, clasted, daphne, lisp-em, mcparen, sbcl-workers, sexp-store
+# ISC: clinedi in Autolith 0.76.0 and 0.77.3
+# COLL-Attribution: agentcomms, argo, cl-hashline, cl-jobpond, cl-llm-provider-api,
+#	cl-lsp, cl-rfc8252, cl-rfc8628, cl-skills, cl-termdown, clermaid,
+#	clinker-transcript, colordiff, datalisp, idsmall, image-daemon,
+#	lambda-debugger, lisp-layout, llh2, ls-compat, ls-flock, org-templater,
+#	parenchek, prezdivka, sbcl-generations, setinka, sexp-config, sito,
+#	structlisp, surgeon, yolokuva. Also autolith-protocol and clockfree
+#	in the client/daemon layout. Autolith 0.77.6 adds komissar and ships
+#	clinedi with COLL-Attribution in LICENSE.lisp (its ASD still says ISC).
 # MIT: bordeaux-threads, cffi, closer-mop, dexador, serapeum, 3bz, babel,
-#	cl+ssl, cl-tga, deflate, fast-http, fast-io, global-vars, idna, iterate,
+#	bobbin, defingerprinter, esrap, fare-quasiquote, fare-utils, fetch-gist,
+#	mgl-pax, nyaml, sophisticated-clipboard, trivial-backtrace,
+#	trivial-with-current-source-form, winhttp, cl+ssl, cl-tga, deflate,
+#	fast-http, fast-io, global-vars, idna, iterate,
 #	parse-declarations, pngload, split-sequence, static-vectors, swap-bytes,
 #	trivial-features, trivial-file-size, trivial-gray-streams, uiop,
 #	usocket, fff, .qlot/asdf.lisp, Quicklisp client, colorlisp grammars +
@@ -32,13 +42,15 @@ LICENSE="ISC"
 # BSD: cl-base64, ironclad, opticl, chipz, chunga, cl-jpeg, cl-ppcre,
 #	ieee-floats, local-time, monkeylib-binary-data, nibbles, opticl-core,
 #	parse-number, retrospectiff, salza2, skippy, smart-buffer, string-case,
-#	yason, zpb-exif, zpng, iterate/ext/fiveam
-# BSD-2: cl-cookie, flexi-streams, proc-parse, quri, xsubseq
+#	yason, zpb-exif, zpng, iterate/ext/fiveam,
+#	fiveam, named-readtables, quri, with-user-abort
+# BSD-2: cl-cookie, clingon, flexi-streams, proc-parse, xsubseq
 # public-domain: alexandria, cl-utilities, parse-float, trivial-garbage,
 #	iterate/ext/alexandria
-# ZLIB: documentation-utils, mmap, pathname-utils, trivial-indent,
+# ZLIB: array-utils, plump, documentation-utils, mmap, pathname-utils, trivial-indent,
 #	trivial-mimes
-# LLGPL-2.1: lisp-namespace, trivia, trivial-cltl2, type-i
+# FSFAP: asdf-flv
+# LLGPL-2.1: cl-reexport, lisp-namespace, trivia, trivial-cltl2, type-i
 # Unlicense: trivial-macroexpand-all
 # WTFPL-2: introspect-environment
 # icu: colorlisp vendor/tree-sitter/src/unicode
@@ -47,7 +59,7 @@ LICENSE="ISC"
 #	Boost-1.0, MIT-0, MPL-2.0, Unicode-3.0, plus tokens already listed).
 LICENSE+="
 	Apache-2.0 Apache-2.0-with-LLVM-exceptions BSD BSD-2 Boost-1.0
-	CC0-1.0 COLL-Attribution ISC LLGPL-2.1 MIT MIT-0 MPL-2.0
+	CC0-1.0 COLL-Attribution FSFAP ISC LLGPL-2.1 MIT MIT-0 MPL-2.0
 	Unicode-3.0 Unlicense WTFPL-2 ZLIB icu public-domain
 "
 SLOT="0"
@@ -312,6 +324,9 @@ EOF
                 (make-pathname :name "autolith" :type "asd" :defaults live))
               (sys (uiop:symbol-call '#:asdf '#:registered-system "autolith")))
           (set-system-source-file sys autolith-asd))
+        ;; These toplevels bypass UIOP's restore hooks. Recompute :user-cache
+        ;; before ASDF resolves it while rebuilding the translation table.
+        (setf uiop:*user-cache* (uiop:xdg-cache-home "common-lisp" :implementation))
         (uiop:symbol-call '#:asdf '#:clear-output-translations)
         (uiop:symbol-call '#:asdf '#:initialize-output-translations))
       (let ((ql-home (merge-pathnames ".qlot/" live)))
@@ -400,114 +415,8 @@ EOF
     t))
 GENTOO_FHS_LISP
 
-	python3 - <<'GENTOO_PATCH_PY' || die "failed to patch Autolith image entry for relocatable runtime"
-from pathlib import Path
-
-
-def replace_once(path, old, new):
-    text = Path(path).read_text()
-    count = text.count(old)
-    if count != 1:
-        raise SystemExit(f"{path}: expected exactly 1 match, got {count}")
-    Path(path).write_text(text.replace(old, new, 1))
-
-
-replace_once(
-    "src/startup/active-image.lisp",
-    """        (platform-setenv "AUTOLITH_SOURCE_ROOT" (namestring source-root))
-        (restart-case
-            (main (rest arguments))""",
-    """        (platform-setenv "AUTOLITH_SOURCE_ROOT" (namestring source-root))
-        (uiop:symbol-call '#:autolith-gentoo-fhs
-                          '#:relocate-to-live-source-root
-                          source-root)
-        (restart-case
-            (main (rest arguments))""",
-)
-
-replace_once(
-    "src/startup/active-image.lisp",
-    '''(defun active-image--prepare-saver ()
-  "Clear this process's session and credential state before it is saved."
-  (setf *active-application* nil''',
-    '''(defun active-image--prepare-saver ()
-  "Clear this process's session and credential state before it is saved."
-  (uiop:symbol-call '#:autolith-gentoo-fhs '#:stash-dump-source-root)
-  (setf *active-application* nil''',
-)
-
-replace_once(
-    "recovery/runtime.lisp",
-    """  (let ((source-root
-          (uiop:ensure-directory-pathname
-           (or (first arguments)
-               (error "The recovery image needs the source root.")))))
-    (if (equal (rest arguments) '("--probe"))""",
-    """  (let ((source-root
-          (uiop:ensure-directory-pathname
-           (or (first arguments)
-               (error "The recovery image needs the source root.")))))
-    (unless (equal (rest arguments) '("--probe"))
-      (uiop:symbol-call '#:autolith-gentoo-fhs
-                        '#:relocate-to-live-source-root
-                        source-root))
-    (if (equal (rest arguments) '("--probe"))""",
-)
-
-replace_once(
-    "recovery/runtime.lisp",
-    """  (ensure-directories-exist pathname)
-  (sb-ext:save-lisp-and-die (namestring pathname)
-                            :toplevel    #'recovery-main""",
-    """  (ensure-directories-exist pathname)
-  (uiop:symbol-call '#:autolith-gentoo-fhs '#:stash-dump-source-root)
-  (sb-ext:save-lisp-and-die (namestring pathname)
-                            :toplevel    #'recovery-main""",
-)
-
-replace_once(
-    "script/build-active.lisp",
-    """  (load project-setup)
-  (load (merge-pathnames "script/build-sandbox.lisp" source-root))""",
-    """  (load project-setup)
-  (load (merge-pathnames "script/gentoo-fhs.lisp" source-root))
-  (uiop:symbol-call '#:autolith-gentoo-fhs '#:install-compile-namestring-hook)
-  (load (merge-pathnames "script/build-sandbox.lisp" source-root))""",
-)
-
-replace_once(
-    "script/build-active.lisp",
-    """  (asdf:load-system :autolith)
-""",
-    """  (asdf:load-system :autolith)
-  (uiop:symbol-call '#:autolith-gentoo-fhs '#:install-live-source-root-record)
-""",
-)
-
-replace_once(
-    "script/build-recovery.lisp",
-    """             (uiop:symbol-call '#:ql '#:quickload :serapeum :silent t)
-             (let ((package (or (find-package "AUTOLITH")
-                                (make-package "AUTOLITH" :use '("CL")))))
-               (export (mapcar (lambda (name) (intern name package))
-                               '("RECOVERY-MAIN" "RECOVERY-IMAGE-SAVE"))
-                       package))
-             (load (merge-pathnames "recovery/runtime.lisp" source-root)))""",
-    """             (load (merge-pathnames "script/gentoo-fhs.lisp" source-root))
-             (uiop:symbol-call '#:autolith-gentoo-fhs '#:install-compile-namestring-hook)
-             (uiop:symbol-call '#:ql '#:quickload :serapeum :silent t)
-             (let ((package (or (find-package "AUTOLITH")
-                                (make-package "AUTOLITH" :use '("CL")))))
-               (export (mapcar (lambda (name) (intern name package))
-                               '("RECOVERY-MAIN" "RECOVERY-IMAGE-SAVE"))
-                       package))
-             (let ((runtime (merge-pathnames "recovery/runtime.lisp" source-root)))
-               (uiop:symbol-call '#:autolith-gentoo-fhs
-                                 '#:call-with-translated-source-namestring
-                                 runtime
-                                 (lambda () (load runtime)))))""",
-)
-GENTOO_PATCH_PY
+	python3 "${FILESDIR}/relocate-images.py" ||
+		die "Autolith relocation patch needs updating"
 }
 
 # shellcheck disable=SC2329
@@ -598,7 +507,8 @@ QLOT_00_FHS
 	rm -f .gitattributes flake.nix flake.lock cheque.sexp sbcl-windows-releases.sha256 || die
 	rm -f bin/autolith-release || die
 	find bin -mindepth 1 -maxdepth 1 ! -name autolith ! -name autolith-active \
-		! -name autolith-runtime ! -name autolith-search-worker -delete || die
+		! -name autolith-runtime ! -name autolith-search-worker \
+		! -name autolithd ! -name autolithd.lisp -delete || die
 	rm -f script/install script/bootstrap script/bootstrap.lisp \
 		script/qlot-install.lisp script/build-fff script/build-fff.lisp || die
 	rm -f sbcl-source.sha256 AGENTS.md AUTOLITH.org || die
@@ -616,6 +526,9 @@ QLOT_00_FHS
 		.gitignore LICENSE README.org VERSION autolith.asd bin docs qlfile
 		qlfile.lock recovery sbcl.version script src
 	)
+	# The client systems and private daemon launchers arrived after the
+	# original layout. Keep them in the same index used by both builders.
+	[[ ! -d client ]] || payload+=( client )
 	local optional
 	for optional in sbcl-minimum.version sbcl-source-releases.sha256; do
 		[[ ! -f ${optional} ]] || payload+=( "${optional}" )

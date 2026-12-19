@@ -1,4 +1,5 @@
 (require :asdf)
+(require :sb-posix)
 
 ;;; Arguments: share cores commit. The active core's own probe decides whether
 ;;; it matches the share, so no image manifest format version is pinned here.
@@ -88,20 +89,49 @@
       (when (typep component 'asdf:source-file)
         (list (enough-namestring (asdf:component-pathname component) root)))))
 
+(defun builder-form (name)
+  ;; Read the builder as data. Earlier top-level forms can set up registries.
+  (with-open-file (stream (runtime-file name "image builder"))
+    (let ((*read-eval* nil)
+          (end (gensym)))
+      (let ((forms (loop for form = (read stream nil end)
+                         until (eq form end)
+                         when (and (consp form) (eq (first form) 'let*)
+                                   (assoc 'source-root (second form)))
+                           collect form)))
+        (unless (= (length forms) 1)
+          (fail "Expected one source-root binding in ~A" name))
+        (first forms)))))
+
 (defun check-declared-files ()
-  (let ((asd (runtime-file "autolith.asd" "system definition")))
+  (let* ((asd (runtime-file "autolith.asd" "system definition"))
+         (builder (builder-form "script/build-active.lisp"))
+         (loads (loop for form in (cddr builder)
+                      when (and (consp form) (eq (first form) 'asdf:load-system))
+                        collect form)))
     (asdf:load-asd asd)
-    (let ((system (asdf:registered-system "autolith")))
-      (unless system (fail "~A does not define the autolith system" asd))
-      (let ((names (system-file-names system (asdf:component-pathname system))))
-        (unless names (fail "The autolith system declares no files"))
-        (dolist (name names)
-          (runtime-file name "declared system file"))))))
+    (unless (member loads '(((asdf:load-system :autolith))
+                            ((asdf:load-system :autolith/clients))) :test #'equal)
+      (fail "Unexpected active builder runtime system: ~S" loads))
+    ;; The TUI moved shared components into autolith/client in 0.77.6.
+    ;; Check the dependency even if the entire client/shared tree is absent.
+    (dolist (name (if (eq (second (first loads)) :autolith/clients)
+                      (let ((tui (asdf:registered-system "autolith/tui")))
+                        (unless tui (fail "~A does not define autolith/tui" asd))
+                        (if (member "autolith/client" (asdf:system-depends-on tui) :test #'equal)
+                            '("autolith" "autolith/client" "autolith/tui" "autolith/acp")
+                            '("autolith" "autolith/tui" "autolith/acp")))
+                      '("autolith")))
+      (let ((system (asdf:registered-system name)))
+        (unless system (fail "~A does not define the ~A system" asd name))
+        (let ((names (system-file-names system (asdf:component-pathname system))))
+          (unless names (fail "The ~A system declares no files" name))
+          (dolist (file names)
+            (runtime-file file (format nil "declared ~A system file" name))))))))
 
 ;;; 3. Recovery manifest.
 (defparameter *recovery-inputs*
   '((:runtime-blob "recovery/runtime.lisp")
-    (:trace-context-source-blob "script/trace-context.lisp")
     (:builder-blob "script/build-recovery")
     (:builder-source-blob "script/build-recovery.lisp")
     (:runtime-requirement-blob "script/runtime-requirement.lisp")
@@ -115,17 +145,47 @@
     (:dependency-lock-blob "qlfile.lock")
     (:sbcl-version-blob "sbcl.version")))
 
+(defparameter *trace-inputs*
+  '((:trace-context-source-blob "script/trace-context.lisp")))
+
+(defparameter *daemon-inputs*
+  '((:daemon-launcher-blob "bin/autolithd")
+    (:daemon-entry-blob "bin/autolithd.lisp")))
+
+(defun recovery-layout ()
+  ;; Version 2 has two layouts. A missing file and missing manifest key
+  ;; must not make a required input look optional.
+  (let* ((builder (builder-form "script/build-recovery.lisp"))
+         (labels (find 'labels (cddr builder) :key #'car))
+         (identity (assoc 'source-identity (second labels)))
+         (bindings (second (find 'let* (cddr identity) :key (lambda (x) (and (consp x) (car x))))))
+         (paths (second (assoc 'paths bindings))))
+    (unless (and (consp paths) (eq (first paths) 'quote) (every #'stringp (second paths)))
+      (fail "Cannot read recovery builder source-identity paths"))
+    (let ((specific (loop for entry in (append *trace-inputs* *daemon-inputs*)
+                          when (member (second entry) (second paths) :test #'equal)
+                            collect entry)))
+      (unless (member specific (list *trace-inputs* *daemon-inputs*) :test #'equal)
+        (fail "Mixed or incomplete recovery builder inputs: ~S" specific))
+      specific)))
+
 (defun check-recovery-input (fields key path)
-  (unless (blob-id-p (getf fields key))
-    (fail "Invalid recovery manifest blob: ~S" key))
+  (unless (and (= 1 (loop for (name) on fields by #'cddr count (eq name key)))
+               (blob-id-p (getf fields key)))
+    (fail "Missing, duplicate or invalid recovery manifest blob: ~S" key))
   (runtime-file path "recovery manifest input"))
 
 (defun check-recovery-manifest ()
-  (let ((recovery (manifest-fields (read-manifest "recovery/manifest.sexp") :recovery-image 2)))
+  (let* ((recovery (manifest-fields (read-manifest "recovery/manifest.sexp") :recovery-image 2))
+         (layout (recovery-layout)))
     (check-provenance recovery "Recovery")
-    (dolist (entry *recovery-inputs*)
+    (dolist (entry (append *recovery-inputs* layout))
       (destructuring-bind (key path) entry
         (check-recovery-input recovery key path)))
+    (dolist (entry (if (equal layout *trace-inputs*) *daemon-inputs* *trace-inputs*))
+      (when (or (nth-value 2 (get-properties recovery (list (first entry))))
+                (probe-file (merge-pathnames (second entry) *share*)))
+        (fail "Mixed recovery layouts: unexpected ~S or ~A" (first entry) (second entry))))
     (when (or (getf recovery :sbcl-minimum-version-blob)
               (probe-file (merge-pathnames "sbcl-minimum.version" *share*)))
       (check-recovery-input recovery :sbcl-minimum-version-blob "sbcl-minimum.version"))))
