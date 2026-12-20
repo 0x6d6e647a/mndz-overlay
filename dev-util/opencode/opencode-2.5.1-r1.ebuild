@@ -16,7 +16,12 @@ SRC_URI="
 LICENSE="MIT"
 SLOT="0"
 KEYWORDS="~amd64 ~arm64"
-IUSE="bash-completion fish-completion test +webui zsh-completion"
+IUSE="bash-completion fish-completion test zsh-completion"
+# From 2.6.0 the CLI needs a separately built Rune Web bundle for the UI.
+if ver_test "${PV}" -lt 2.6.0; then
+	IUSE+=" +webui"
+fi
+
 # Bun --compile embeds the app in ELF sections that strip destroys; after
 # strip the binary reports host Bun (e.g. 1.4.2) instead of OPENCODE_VERSION.
 RESTRICT="strip !test? ( test )"
@@ -41,7 +46,7 @@ src_compile() {
 	# Deps already installed under ${S} via InstallTree deps tarball.
 	# --skip-ripgrep: use rg from RDEPEND; build.ts would download a copy to embed.
 	cd packages/cli || die
-	if use webui; then
+	if ver_test "${PV}" -lt 2.6.0 && use webui; then
 		bun-1.4.4 --bun ./script/build.ts --single --skip-install --skip-ripgrep || die "opencode build failed"
 	else
 		bun-1.4.4 --bun ./script/build.ts --single --skip-install --skip-ripgrep --skip-web-ui || die "opencode build failed"
