@@ -1,0 +1,16 @@
+BDEPEND=app-arch/zstd verify-sig? ( app-misc/jq sec-keys/openpgp-keys-anthropic-claude-code ) prefix? ( dev-util/patchelf ) verify-sig? ( || ( app-alternatives/gpg app-crypt/gnupg[-alternatives(-)] ) >=app-portage/gemato-20.15 )
+DEFINED_PHASES=install postinst unpack
+DESCRIPTION=Claude Code - an agentic coding tool by Anthropic
+EAPI=8
+HOMEPAGE=https://claude.com/product/claude-code
+INHERIT=mndz-prefix-loader unpacker verify-sig
+IUSE=alsa +command-sandbox cpu_flags_x86_popcnt cpu_flags_x86_sse3 cpu_flags_x86_ssse3 cpu_flags_x86_sse4_1 cpu_flags_x86_sse4_2 system-certs +system-ripgrep tmux verify-sig
+KEYWORDS=-* ~amd64 ~arm64
+LICENSE=all-rights-reserved
+RDEPEND=!dev-util/claude-code alsa? ( media-libs/alsa-lib ) command-sandbox? ( net-misc/socat sys-apps/bubblewrap ) system-certs? ( app-misc/ca-certificates ) system-ripgrep? ( sys-apps/ripgrep[pcre] ) tmux? ( app-misc/tmux )
+REQUIRED_USE=amd64? ( cpu_flags_x86_popcnt cpu_flags_x86_sse3 cpu_flags_x86_ssse3 cpu_flags_x86_sse4_1 cpu_flags_x86_sse4_2 )
+RESTRICT=bindist mirror strip
+SLOT=0
+SRC_URI=amd64? ( elibc_glibc? ( https://downloads.claude.ai/claude-code-releases/2.1.351/linux-x64/claude.zst -> claude-code-2.1.351-linux-x64.zst ) elibc_musl? ( https://downloads.claude.ai/claude-code-releases/2.1.351/linux-x64-musl/claude.zst -> claude-code-2.1.351-linux-x64-musl.zst ) ) arm64? ( elibc_glibc? ( https://downloads.claude.ai/claude-code-releases/2.1.351/linux-arm64/claude.zst -> claude-code-2.1.351-linux-arm64.zst ) elibc_musl? ( https://downloads.claude.ai/claude-code-releases/2.1.351/linux-arm64-musl/claude.zst -> claude-code-2.1.351-linux-arm64-musl.zst ) ) verify-sig? ( https://downloads.claude.ai/claude-code-releases/2.1.351/manifest.zst.json -> claude-code-2.1.351-manifest.zst.json https://downloads.claude.ai/claude-code-releases/2.1.351/manifest.zst.json.sig -> claude-code-2.1.351-manifest.zst.json.sig )
+_eclasses_=eapi9-pipestatus	d2c134036ac31c3085aebc9147f572bd	mndz-prefix-loader	55f5dcdc4e2af9e743e826ec584f92ce	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	unpacker	4332a3f8fa974013f54f3bf39bab0de4	verify-sig	f0b3a8c93ad67e5137bbf53281fed014
+_md5_=60cc1766a68669f62f4eda9989d25bd9

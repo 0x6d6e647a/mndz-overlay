@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		Claude Code is Anthropic's agentic coding tool. This package installs
+		the prebuilt claude binary from Anthropic's release CDN for the
+		profile's architecture and libc, with self-update turned off. Native
+		installs set that in a managed-settings drop-in under
+		/etc/claude-code/managed-settings.d; prefix installs set it in a
+		wrapper script.
+	</longdescription>
+	<use>
+		<flag name="command-sandbox">Install <pkg>sys-apps/bubblewrap</pkg> and <pkg>net-misc/socat</pkg>, which Claude's command sandbox runs</flag>
+		<flag name="system-certs">Make Claude trust only the system CA store from <pkg>app-misc/ca-certificates</pkg> instead of its bundled store plus the system one</flag>
+		<flag name="system-ripgrep">Search with <pkg>sys-apps/ripgrep</pkg> instead of the ripgrep bundled in the binary</flag>
+		<flag name="tmux">Install <pkg>app-misc/tmux</pkg> for Claude's terminal session features</flag>
+	</use>
+	<upstream>
+		<bugs-to>https://github.com/anthropics/claude-code/issues</bugs-to>
+		<remote-id type="github">anthropics/claude-code</remote-id>
+	</upstream>
+</pkgmetadata>
