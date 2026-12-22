@@ -1,0 +1,15 @@
+BDEPEND=app-alternatives/gpg test? ( app-crypt/pgpdump )
+DEFINED_PHASES=compile install test
+DESCRIPTION=OpenPGP key used by Anthropic to sign Claude Code releases
+EAPI=8
+HOMEPAGE=https://github.com/anthropics/claude-code
+INHERIT=sec-keys
+IUSE=test
+KEYWORDS=~amd64 ~arm64
+LICENSE=public-domain
+PROPERTIES=test_network
+RESTRICT=!test? ( test ) test
+SLOT=0
+SRC_URI=https://downloads.claude.ai/keys/claude-code.asc -> anthropic-claude-code-20260401.asc
+_eclasses_=eapi9-pipestatus	d2c134036ac31c3085aebc9147f572bd	edo	e472083829a6e7ff43a197cf536728a2	edob	357e125b8c5cad0deccb625e537ea831	sec-keys	5079b308dfcf0a725867581a89ce52e8
+_md5_=ebdedb50a50c30da34f20eb052cb2694

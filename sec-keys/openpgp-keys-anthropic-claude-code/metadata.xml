@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		Anthropic's Claude Code release-signing key, pinned by fingerprint.
+		dev-util/claude-code-bin verifies its signed release manifests with
+		it when USE=verify-sig is enabled. Anthropic publishes the key at an
+		unversioned URL, so the version is the date the key file last changed.
+	</longdescription>
+	<upstream>
+		<bugs-to>https://github.com/anthropics/claude-code/issues</bugs-to>
+		<remote-id type="github">anthropics/claude-code</remote-id>
+	</upstream>
+</pkgmetadata>
