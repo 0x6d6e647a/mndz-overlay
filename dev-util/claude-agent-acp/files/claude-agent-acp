@@ -1,5 +1,9 @@
 #!/bin/sh
 if [ -z "${CLAUDE_CODE_EXECUTABLE+x}" ]; then
-	export CLAUDE_CODE_EXECUTABLE=/opt/bin/claude
+	if [ -x /usr/bin/claude ]; then
+		export CLAUDE_CODE_EXECUTABLE=/usr/bin/claude
+	else
+		export CLAUDE_CODE_EXECUTABLE=/opt/bin/claude
+	fi
 fi
 exec node "@ENTRY@" "$@"

@@ -29,7 +29,7 @@ RESTRICT="!test? ( test )"
 
 RDEPEND="
 	>=net-libs/nodejs-22[npm]
-	!bundled-claude? ( !external-claude? ( dev-util/claude-code ) )
+	!bundled-claude? ( !external-claude? ( || ( dev-util/claude-code-bin dev-util/claude-code ) ) )
 "
 BDEPEND="${RDEPEND}"
 
@@ -70,7 +70,9 @@ src_install() {
 		done
 		# external-claude leaves the npm bin. The operator sets CLAUDE_CODE_EXECUTABLE.
 		if ! use external-claude; then
-			# Point the adapter at gentoo Claude Code unless the operator already set CLAUDE_CODE_EXECUTABLE.
+			# Point the adapter at claude-code-bin's /usr/bin/claude, or at ::gentoo's
+			# /opt/bin/claude when that is missing, unless the operator already set
+			# CLAUDE_CODE_EXECUTABLE.
 			rm -f "${ED}/usr/bin/claude-agent-acp" || die "could not remove npm bin"
 			local entries=( "${ED}"/usr/lib*/node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js )
 			[[ ${#entries[@]} -eq 1 && -f ${entries[0]} ]] || die "adapter entrypoint missing"
