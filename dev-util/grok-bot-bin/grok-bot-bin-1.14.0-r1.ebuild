@@ -3,7 +3,7 @@
 
 EAPI=8
 
-inherit prefix unpacker xdg
+inherit mndz-prefix-loader prefix unpacker xdg
 
 DESCRIPTION="Grok Bot desktop agent (prebuilt binary)"
 HOMEPAGE="https://x.ai/bot"
@@ -27,8 +27,6 @@ RESTRICT="bindist mirror strip"
 # A glob avoids the space in "Grok Bot", which Portage would split when it
 # turns QA_PREBUILT into regexes. * covers the tree.
 QA_PREBUILT="opt/Grok*"
-
-BDEPEND="prefix? ( dev-util/patchelf )"
 
 RDEPEND="
 	app-accessibility/at-spi2-core:2
@@ -75,20 +73,7 @@ src_install() {
 		fperms 0755 "/opt/Grok Bot/chrome-sandbox" || die
 	fi
 
-	# A prefix on an older host would start these with the host's loader,
-	# whose glibc is too old. Use the prefix's. chrome-sandbox needs only
-	# glibc 2.4, and an operator may make it setuid root, which must not
-	# trust a loader the prefix owner can replace.
-	if use prefix; then
-		local interp f
-		interp=$(patchelf --print-interpreter "${EPREFIX}/bin/bash") || die
-		while IFS= read -r -d '' f; do
-			[[ ${f##*/} == chrome-sandbox ]] && continue
-			patchelf --print-interpreter "${f}" &>/dev/null || continue
-			patchelf --set-interpreter "${interp}" "${f}" || die "patchelf ${f}"
-			einfo "interpreter set: ${f#"${ED}"}"
-		done < <(find "${ED}/opt/Grok Bot" -type f -perm -u+x -print0)
-	fi
+	mndz-prefix-loader_set "${ED}/opt/Grok Bot" chrome-sandbox
 
 	# In a prefix, the command is a wrapper that also points the bundled
 	# fontconfig at the prefix's fonts directory.
