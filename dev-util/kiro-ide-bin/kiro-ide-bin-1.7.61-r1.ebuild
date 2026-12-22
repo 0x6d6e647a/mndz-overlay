@@ -3,7 +3,7 @@
 
 EAPI=8
 
-inherit desktop prefix
+inherit desktop mndz-prefix-loader prefix
 
 DESCRIPTION="Kiro IDE desktop editor (prebuilt binary)"
 HOMEPAGE="https://kiro.dev/"
@@ -26,8 +26,6 @@ RESTRICT="bindist mirror strip"
 
 # * covers the installed tree, including nested ELF files.
 QA_PREBUILT="usr/share/kiro/*"
-
-BDEPEND="prefix? ( dev-util/patchelf )"
 
 RDEPEND="
 	>=sys-libs/glibc-2.34
@@ -127,20 +125,7 @@ src_install() {
 	# mode 4755 helper; this package does not chmod it.
 	fperms 0755 /usr/share/kiro/chrome-sandbox
 
-	# A prefix on an older host would start these with the host's loader,
-	# whose glibc is too old. Use the prefix's. chrome-sandbox needs only
-	# glibc 2.4, and an operator may make it setuid root, which must not
-	# trust a loader the prefix owner can replace.
-	if use prefix; then
-		local interp f
-		interp=$(patchelf --print-interpreter "${EPREFIX}/bin/bash") || die
-		while IFS= read -r -d '' f; do
-			[[ ${f##*/} == chrome-sandbox ]] && continue
-			patchelf --print-interpreter "${f}" &>/dev/null || continue
-			patchelf --set-interpreter "${interp}" "${f}" || die "patchelf ${f}"
-			einfo "interpreter set: ${f#"${ED}"}"
-		done < <(find "${ED}/usr/share/kiro" -type f -perm -u+x -print0)
-	fi
+	mndz-prefix-loader_set "${ED}/usr/share/kiro" chrome-sandbox
 
 	# In a prefix, the command is a wrapper that also points the bundled
 	# fontconfig at the prefix's fonts directory.
