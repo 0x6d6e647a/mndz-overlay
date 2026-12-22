@@ -3,7 +3,7 @@
 
 EAPI=8
 
-inherit shell-completion
+inherit mndz-prefix-loader shell-completion
 
 DENO_PN="${PN//-bin/}"
 
@@ -39,6 +39,13 @@ QA_PREBUILT="*"
 
 S="${WORKDIR}"
 
+src_prepare() {
+    default
+
+    # src_compile runs deno, so a prefix needs its loader first.
+    mndz-prefix-loader_set "${S}"
+}
+
 src_compile() {
     if use bash-completion; then
         ./deno completions bash > deno.bash ||
@@ -61,6 +68,16 @@ src_install() {
 
     doexe deno
 
+    # deno run and deno serve otherwise look for new releases.
+    newenvd - 50deno-bin <<<'DENO_NO_UPDATE_CHECK=1'
+
+    # In a prefix the owner can write /usr/bin, and deno upgrade would put a
+    # build that uses the host's loader there. It stops when the binary is
+    # read-only.
+    if use prefix; then
+        fperms 0555 /usr/bin/deno
+    fi
+
     use bash-completion &&
         newbashcomp deno.bash "${DENO_PN}"
 
@@ -69,4 +86,17 @@ src_install() {
 
     use zsh-completion &&
         newzshcomp deno.zsh "_${DENO_PN}"
+}
+
+pkg_postinst() {
+    if use prefix; then
+        elog "deno compile builds on a downloaded denort that uses the host's loader,"
+        elog "so its output does not start in this prefix. Point DENORT_BIN at a"
+        elog "denort patched with patchelf --set-interpreter to build for the prefix."
+        elog
+        elog "${EPREFIX}/usr/bin/deno is mode 0555, so deno upgrade stops before it"
+        elog "replaces the binary. deno upgrade pr and deno upgrade --branch skip that"
+        elog "check and install a build that uses the host's loader; re-emerge"
+        elog "${CATEGORY}/${PN} to repair."
+    fi
 }

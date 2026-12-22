@@ -1,14 +1,14 @@
-BDEPEND=app-arch/unzip
-DEFINED_PHASES=compile install
+BDEPEND=app-arch/unzip prefix? ( dev-util/patchelf )
+DEFINED_PHASES=compile install postinst prepare
 DEPEND=bash-completion? ( >=app-shells/bash-completion-2.0 ) fish-completion? ( app-shells/fish ) zsh-completion? ( app-shells/zsh )
 DESCRIPTION=A modern runtime for JavaScript and TypeScript
 EAPI=8
 HOMEPAGE=https://deno.com
-INHERIT=shell-completion
+INHERIT=mndz-prefix-loader shell-completion
 IUSE=bash-completion fish-completion zsh-completion
 KEYWORDS=-* ~amd64 ~arm64
 LICENSE=MIT
 SLOT=0
 SRC_URI=amd64? ( https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip -> deno-bin-2.9.8-amd64.zip ) arm64? ( https://github.com/denoland/deno/releases/download/v2.9.8/deno-aarch64-unknown-linux-gnu.zip -> deno-bin-2.9.8-arm64.zip )
-_eclasses_=shell-completion	42587a281b8b546975e45fad82edcb50	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5
-_md5_=c3cb4bcf35f552637b036ede666967d8
+_eclasses_=mndz-prefix-loader	55f5dcdc4e2af9e743e826ec584f92ce	shell-completion	42587a281b8b546975e45fad82edcb50	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5
+_md5_=04ee820391a27ef477e4daccf9a0ce22
