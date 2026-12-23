@@ -17,34 +17,33 @@ S="${WORKDIR}"
 LICENSE="all-rights-reserved"
 SLOT="0"
 KEYWORDS="-* ~amd64"
-IUSE="bash-completion iptables"
+IUSE="apparmor bash-completion iptables systemd"
+# Warden is a root firewall service and runs the host's /usr/sbin/nft.
+REQUIRED_USE="!prefix"
 RESTRICT="bindist mirror strip"
 
 QA_PREBUILT="usr/bin/warden"
 
 RDEPEND="
+	acct-group/witen-warden
+	acct-user/witen-warden
 	app-misc/ca-certificates
 	net-firewall/nftables
 	sys-apps/acl
 	virtual/logger
+	apparmor? (
+		sec-policy/apparmor-profiles
+		sys-apps/apparmor
+	)
 	bash-completion? ( app-shells/bash-completion )
 	iptables? ( net-firewall/iptables )
+	!systemd? ( virtual/cron )
 "
+# src_install gives the configuration file to this group.
+BDEPEND="acct-group/witen-warden"
 
-pkg_setup() {
-	if ! getent group witen-warden >/dev/null; then
-		groupadd --system witen-warden || die "failed to create group witen-warden"
-	fi
-	if ! getent passwd witen-warden >/dev/null; then
-		useradd \
-			--system \
-			--gid witen-warden \
-			--home-dir /var/lib/witen \
-			--create-home \
-			--shell /sbin/nologin \
-			witen-warden \
-			|| die "failed to create user witen-warden"
-	fi
+pkg_pretend() {
+	use prefix && die "Warden is a root firewall service and runs /usr/sbin/nft; it does not work in a Gentoo Prefix"
 }
 
 src_install() {
@@ -54,18 +53,38 @@ src_install() {
 	exeinto /usr/bin
 	doexe usr/bin/warden
 
+	local portable="${WORKDIR}/witen-warden-${PV}-linux-amd64-glibc"
+
 	exeinto /usr/libexec/witen-warden
 	doexe \
-		usr/libexec/witen-warden/prepare-state \
+		usr/libexec/witen-warden/prepare-confinement \
 		usr/libexec/witen-warden/prepare-log-access \
+		usr/libexec/witen-warden/prepare-ssh-facts \
+		usr/libexec/witen-warden/prepare-state \
 		usr/libexec/witen-warden/smoke-journal
 
-	systemd_dounit usr/lib/systemd/system/witen-warden.service
+	# A rotated log is unreadable for Warden until its access is repaired:
+	# by the timer and path units on systemd, by cron on OpenRC.
+	systemd_dounit \
+		usr/lib/systemd/system/witen-warden.service \
+		usr/lib/systemd/system/witen-warden-log-access.{service,path,timer}
+	if ! use systemd; then
+		newexe "${portable}/cron/witen-warden-log-access" log-access-cron
+		insinto /etc/cron.d
+		newins "${portable}/cron/witen-warden-log-access.cron" witen-warden-log-access
+	fi
+
+	if use apparmor; then
+		insinto /etc/apparmor.d
+		doins etc/apparmor.d/usr.bin.warden
+		systemd_dounit \
+			usr/lib/systemd/system/witen-warden-confinement.{service,path,timer}
+	fi
+
 	grep -q 'ExecStart=/usr/bin/warden' \
 		usr/lib/systemd/system/witen-warden.service \
 		|| die "systemd unit does not start /usr/bin/warden"
 
-	local portable="${WORKDIR}/witen-warden-${PV}-linux-amd64-glibc"
 	sed -e 's|/usr/local/bin/warden|/usr/bin/warden|g' \
 		"${portable}/witen-warden.openrc" > "${T}/witen-warden.openrc" || die
 	sed -e 's|/usr/local/bin/warden|/usr/bin/warden|g' \
@@ -119,4 +138,15 @@ pkg_postinst() {
 		chmod 0640 "${cfg}" || die "chmod ${cfg}"
 		chgrp witen-warden "${cfg}" || die "chgrp ${cfg}"
 	fi
+
+	local replaced
+	for replaced in ${REPLACING_VERSIONS}; do
+		if ver_test "${replaced}" -lt 0.1.60-r1; then
+			elog "The witen-warden account is now managed by acct-user/witen-warden,"
+			elog "which resets its groups. If you had added it to other groups, name"
+			elog "them in ACCT_USER_WITEN_WARDEN_GROUPS_ADD in make.conf and"
+			elog "reinstall acct-user/witen-warden."
+			break
+		fi
+	done
 }
