@@ -11,6 +11,6 @@ RDEPEND=acct-group/witen-warden acct-user/witen-warden app-misc/ca-certificates 
 REQUIRED_USE=!prefix
 RESTRICT=bindist mirror strip
 SLOT=0
-SRC_URI=https://www.witenlabs.com/api/releases/warden/artifacts/witen-warden-0.1.60-linux-amd64-glibc.tar.gz https://www.witenlabs.com/api/releases/warden/artifacts/witen-warden_0.1.60-1_amd64.deb
+SRC_URI=https://www.witenlabs.com/api/releases/warden/artifacts/witen-warden-0.1.78-linux-amd64-glibc.tar.gz https://www.witenlabs.com/api/releases/warden/artifacts/witen-warden_0.1.78-1_amd64.deb
 _eclasses_=bash-completion-r1	4386cfb12ede6cd8f0c1987d2e88da5f	eapi9-pipestatus	d2c134036ac31c3085aebc9147f572bd	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	shell-completion	42587a281b8b546975e45fad82edcb50	systemd	a964c0cbe818b5729da1dbfcee5be861	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	unpacker	4332a3f8fa974013f54f3bf39bab0de4
 _md5_=6526014c10610825b6ee767e694ca92e
