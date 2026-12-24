@@ -89,10 +89,12 @@ mndz-cargo_git_sources() {
 # @FUNCTION: mndz-cargo_language_data
 # @DESCRIPTION:
 # Point the build at ${ECARGO_HOME}/craft-i18n from the unpacked crates tarball
-# and delete the translations whose l10n_* flags are all disabled. With
+# and delete the translations whose l10n_* flags are all disabled. One that a
+# build.rs under ${S} names by a fixed path (locales/<locale>/) stays, because
+# the build reads it whatever L10N selects, and an einfo line says so. With
 # USE=test every translation stays, because upstream's tests expect the
 # complete set. Exports CRAFT_I18N_DIR, and CRAFT_I18N_REQUIRED=1 when a
-# translation is left, so that missing data fails the build. Proofing data
+# language is selected, so that missing data fails the build. Proofing data
 # does not depend on L10N. Dies when the data is missing or its catalogs and
 # CRAFT_LANGS disagree. Call it from src_prepare after mndz-cargo_git_sources.
 mndz-cargo_language_data() {
@@ -131,20 +133,24 @@ mndz-cargo_language_data() {
 		[[ -n ${enabled[${locale}]} ]] || disabled+=( "${locale}" )
 	done
 
-	local kept=$(( ${#listed[@]} - ${#disabled[@]} ))
+	local selected=$(( ${#listed[@]} - ${#disabled[@]} ))
 	if in_iuse test && use test; then
-		kept=${#listed[@]}
+		selected=${#listed[@]}
 		if [[ ${#disabled[@]} -gt 0 ]]; then
 			elog "USE=test includes all languages, whatever L10N selects."
 		fi
 	else
 		for locale in "${disabled[@]}"; do
+			if grep -rqF --include=build.rs -e "locales/${locale}/" "${S}"; then
+				einfo "Keeping the ${locale} catalog: its language is off, but a build script reads it."
+				continue
+			fi
 			rm -r "${data}/locales/${locale}" || die
 		done
 	fi
 
 	export CRAFT_I18N_DIR="${data}"
-	if [[ ${kept} -gt 0 ]]; then
+	if [[ ${selected} -gt 0 ]]; then
 		export CRAFT_I18N_REQUIRED=1
 	fi
 }
