@@ -7,11 +7,12 @@ inherit shell-completion
 
 DESCRIPTION="AI Agent Loop Orchestrator TUI"
 HOMEPAGE="https://github.com/subsy/ralph-tui"
+ASSETS_REV="-r4"
 # Upstream commit: 8191b80182c01e1b4ffc0e294f801e49238ef8a6
 SRC_URI="
 	https://github.com/subsy/ralph-tui/archive/refs/tags/v${PV}.tar.gz
 		-> ${P}.tar.gz
-	https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/ralph-tui-${PV}/ralph-tui-${PV}-deps.tar.xz
+	https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/ralph-tui-${PV}${ASSETS_REV}/ralph-tui-${PV}${ASSETS_REV}-deps.tar.xz
 "
 
 # The program is MIT. The other licenses cover the bundled modules and
@@ -20,7 +21,7 @@ LICENSE="MIT BSD ISC Unicode-3.0 ZLIB"
 # No license is known for the sound clips.
 LICENSE+=" ralph-sounds? ( all-rights-reserved )"
 SLOT="0"
-KEYWORDS="~amd64"
+KEYWORDS="~amd64 ~arm64"
 
 IUSE="ralph-sounds test"
 RESTRICT="!test? ( test )"
@@ -34,7 +35,7 @@ QA_PREBUILT="usr/lib/ralph-tui/node_modules/@opentui/core-linux-*/libopentui.so"
 src_unpack() {
 	default_src_unpack
 	cd "${T}" || die
-	unpack ${P}-deps.tar.xz
+	unpack ${P}${ASSETS_REV}-deps.tar.xz
 }
 
 src_compile() {
