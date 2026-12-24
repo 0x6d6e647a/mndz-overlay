@@ -106,6 +106,83 @@ SHIM
 		test -z "$status"
 		printf 'Pristine checkout at %s\n' "$commit"
 		;;
+	lodes)
+		version=$(tr -d '[:space:]' < "$share/VERSION")
+		if [[ $version != 0.79.0 && $(printf '%s\n' "$version" 0.79.0 | sort -V | head -n 1) == "$version" ]]; then
+			printf 'Autolith %s packages no lodes.\nLodes OK\n' "$version"
+			exit 0
+		fi
+		systems=()
+		for manifest in "$share"/lodes/*/*.asd; do
+			[[ -e $manifest ]] || continue
+			manifest=${manifest##*/}
+			systems+=("${manifest%.asd}")
+		done
+		if ((${#systems[@]} == 0)); then
+			printf 'No packaged lodes under %s\n' "$share/lodes" >&2
+			exit 1
+		fi
+
+		mkdir -p "$HOME/smoke-lode" "$XDG_CONFIG_HOME/autolith"
+		cat > "$HOME/smoke-lode/smoke-lode.asd" <<'LODE'
+(asdf:defsystem "smoke-lode"
+  :defsystem-depends-on ("autolith-asdf")
+  :class "autolith-asdf:system"
+  :activate "smoke-lode:activate"
+  :depends-on ("autolith")
+  :components ((:file "smoke-lode")))
+LODE
+		cat > "$HOME/smoke-lode/smoke-lode.lisp" <<'LODE'
+(defpackage #:smoke-lode
+  (:use #:cl)
+  (:export #:activate))
+
+(in-package #:smoke-lode)
+
+(defun activate (context)
+  (declare (ignore context))
+  (constantly nil))
+LODE
+		{
+			cat <<'INIT'
+(in-package #:autolith)
+
+(defun smoke-activate-lode (system source)
+  (let ((*print-pretty* nil)
+        (result
+          (handler-case
+              (progn
+                (declare-lode :system system :source (list :file source))
+                (let ((run (lode-activate system)))
+                  (if (eq (autolith-manager:run-status run) :active)
+                      "active"
+                      (autolith-manager:run-entry-error run))))
+            (serious-condition (condition) condition))))
+    (format t "~&LODE ~A ~A~%" system
+            (substitute #\Space #\Newline (princ-to-string result)))))
+
+INIT
+			printf '(smoke-activate-lode "%s" "%s/")\n' smoke-lode "$HOME/smoke-lode"
+			for system in "${systems[@]}"; do
+				printf '(smoke-activate-lode "%s" "%s/")\n' "$system" "$share"
+			done
+		} > "$XDG_CONFIG_HOME/autolith/init.lisp"
+
+		# This loads init.lisp without a terminal or network. It exits 0 even
+		# when a lode fails, so only the status lines count.
+		autolith models </dev/null >"$HOME/lodes.out" 2>"$HOME/lodes.err" || true
+		failed=0
+		for system in smoke-lode "${systems[@]}"; do
+			grep -Fx "LODE $system active" "$HOME/lodes.out" && continue
+			printf 'Lode %s is not active\n' "$system" >&2
+			failed=1
+		done
+		if ((failed)); then
+			cat "$HOME/lodes.err" "$HOME/lodes.out" >&2
+			exit 1
+		fi
+		echo 'Lodes OK'
+		;;
 	registry)
 		mkdir "$HOME/workspace"
 		touch "$HOME/workspace/example.txt"

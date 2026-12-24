@@ -3,7 +3,7 @@
 
 EAPI=8
 
-inherit toolchain-funcs
+inherit optfeature toolchain-funcs
 
 # Template body owned by seed packaging; manager rewrite may touch KEYWORDS,
 # SBCL floor atom, and deps SRC_URI PV only (see support-dev-util-autolith).
@@ -31,6 +31,7 @@ LICENSE="ISC"
 #	structlisp, surgeon, yolokuva. Also autolith-protocol and clockfree
 #	in the client/daemon layout. Autolith 0.77.6 adds komissar and ships
 #	clinedi with COLL-Attribution in LICENSE.lisp (its ASD still says ISC).
+#	Autolith 0.79.0 ships daphne and sbcl-workers the same way.
 # MIT: bordeaux-threads, cffi, closer-mop, dexador, serapeum, 3bz, babel,
 #	bobbin, defingerprinter, esrap, fare-quasiquote, fare-utils, fetch-gist,
 #	mgl-pax, nyaml, sophisticated-clipboard, trivial-backtrace,
@@ -340,6 +341,12 @@ EOF
         (set-symbol-value "QL" "*LOCAL-PROJECT-DIRECTORIES*" (list index-dir))
         (set-symbol-value "QUICKLISP-CLIENT" "*LOCAL-PROJECT-DIRECTORIES*"
                           (list index-dir)))
+      ;; Installed files differ from the dump tree in path and timestamp, so
+      ;; ASDF would reload the image's own systems when a lode depends on them,
+      ;; and fail. Mark them immutable once their source paths are translated.
+      (when (find-package "ASDF")
+        (dolist (name (uiop:symbol-call '#:asdf '#:already-loaded-systems))
+          (uiop:symbol-call '#:asdf '#:register-immutable-system name)))
       t)))
 
 ;;; Image records that name their source root must name the live share, not the
@@ -503,9 +510,11 @@ QLOT_00_FHS
 	cp -a "${sandbox_root}/build/cl-exec-sandbox-helper" \
 		"${T}/natives/cl-exec-sandbox-helper" || die
 
-	# Select the source payload once. src_install exports the committed index.
-	rm -rf .github nix server tests native checks emacs || die
-	rm -f .gitattributes flake.nix flake.lock cheque.sexp sbcl-windows-releases.sha256 || die
+	# Remove what the package must not ship. Everything left is the payload,
+	# so a new upstream directory needs no change here.
+	rm -rf .github nix server tests native checks emacs Formula release || die
+	rm -f .gitattributes flake.nix flake.lock cheque.sexp justfile \
+		sbcl-windows-releases.sha256 || die
 	rm -f bin/autolith-release || die
 	find bin -mindepth 1 -maxdepth 1 ! -name autolith ! -name autolith-active \
 		! -name autolith-runtime ! -name autolith-search-worker \
@@ -523,18 +532,9 @@ QLOT_00_FHS
 	git config gc.auto 0 || die
 	printf '%s\n' '/.qlot/' '/sbcl-source/' >> .git/info/exclude || die
 
-	local -a payload=(
-		.gitignore LICENSE README.org VERSION autolith.asd bin docs qlfile
-		qlfile.lock recovery sbcl.version script src
-	)
-	# The client systems and private daemon launchers arrived after the
-	# original layout. Keep them in the same index used by both builders.
-	[[ ! -d client ]] || payload+=( client )
-	local optional
-	for optional in sbcl-minimum.version sbcl-source-releases.sha256; do
-		[[ ! -f ${optional} ]] || payload+=( "${optional}" )
-	done
-	git add --force -- "${payload[@]}" || die
+	# src_install exports this commit. --force adds files that upstream's
+	# .gitignore matches. It overrides info/exclude too, so exclude .qlot here.
+	git add --force --all -- . ':(exclude).qlot' || die
 	GIT_AUTHOR_DATE='2000-01-01T00:00:00Z' \
 		GIT_COMMITTER_DATE='2000-01-01T00:00:00Z' \
 		git commit --quiet --message "Autolith ${PV} Portage source" || die
@@ -602,6 +602,13 @@ QLOT_00_FHS
 	[[ -f ${active_core} ]] || die "active core missing after build"
 	[[ -f ${T}/cores/active/manifest.sexp ]] ||
 		die "active manifest.sexp missing after build"
+
+	# The cores record whether their source was clean, but not which file was not.
+	local tree_status
+	tree_status=$(git -C "${S}" status --porcelain --untracked-files=all) ||
+		die "could not inspect the Autolith source tree"
+	[[ -z ${tree_status} ]] ||
+		die "building the cores changed the Autolith source tree: ${tree_status}"
 }
 
 # shellcheck disable=SC2329
@@ -771,7 +778,30 @@ src_test() {
 
 # shellcheck disable=SC2329
 pkg_postinst() {
-	[[ ${ROOT} == / ]] || return 0
+	local replaced
+	if [[ -d ${EROOT}/usr/share/autolith/lodes ]]; then
+		for replaced in ${REPLACING_VERSIONS}; do
+			ver_test "${replaced}" -lt 0.79.0 || continue
+			elog "The language server, debugger, structural editing and Emacs tools are"
+			elog "now lodes, which stay off until you declare them. For example, to use"
+			elog "the language server tools, add this to init.lisp in your Autolith"
+			elog "configuration directory:"
+			elog
+			elog "  (declare-lode :system \"autolith-lsp\""
+			elog "                :source '(:file \"${EPREFIX}/usr/share/autolith/\"))"
+			elog
+			elog "Then run (lode.install :system \"autolith-lsp\") in Autolith."
+			elog "The other lodes are autolith-debug, autolith-structural and"
+			elog "autolith-emacs. autolith-structural needs ast-grep on PATH, which"
+			elog "Gentoo does not package."
+			optfeature "connecting Emacs to the Autolith image" app-emacs/sly
+			optfeature "running Autolith as an agent in Emacs" app-emacs/agent-shell
+			break
+		done
+	fi
+
+	# ROOT has no trailing slash from EAPI 7 on, so it is empty for /.
+	[[ -z ${ROOT} ]] || return 0
 	local runtime_env="${EPREFIX}/usr/$(get_libdir)/autolith/autolith-runtime-env"
 	if ! (
 		unset AUTOLITH_SBCL AUTOLITH_ACTIVE_CORE
