@@ -7,11 +7,12 @@ inherit shell-completion
 
 DESCRIPTION="The open source coding agent"
 HOMEPAGE="https://opencode.ai"
-# Upstream commit: adc701182843aa571988547015c31c3117d3b82f
+ASSETS_REV="-r1"
+# Upstream commit: e78283a2217c8c7501c5b45a4687ab1781f8e8c2
 SRC_URI="
 	https://github.com/anomalyco/opencode/archive/refs/tags/v${PV}.tar.gz
 		-> ${P}.tar.gz
-	https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/opencode-${PV}/opencode-${PV}-deps.tar.xz
+	https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/opencode-${PV}${ASSETS_REV}/opencode-${PV}${ASSETS_REV}-deps.tar.xz
 "
 
 LICENSE="MIT"
@@ -36,7 +37,7 @@ RDEPEND="sys-apps/ripgrep"
 src_unpack() {
 	unpack ${P}.tar.gz
 	cd "${S}" || die
-	unpack ${P}-deps.tar.xz
+	unpack ${P}${ASSETS_REV}-deps.tar.xz
 }
 
 src_compile() {
