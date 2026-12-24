@@ -18,8 +18,8 @@ SRC_URI="
 S="${WORKDIR}/${P}"
 LICENSE="MIT"
 SLOT="0"
-# Tilde form of every arch that ::gentoo dev-lang/python slot 3.12 keywords.
-# python-3.12.14 and python-3.12.15, free-threaded slots excluded, 9999 excluded.
+# Tilde form of every arch that ::gentoo keywords for the dev-lang/python slot
+# in PYTHON_COMPAT. Free-threaded slots and live ebuilds are excluded.
 KEYWORDS="~alpha ~amd64 ~arm ~arm64 ~hppa ~loong ~m68k ~mips ~ppc ~ppc64 ~riscv ~s390 ~sparc ~x86"
 IUSE="+format test"
 RESTRICT="!test? ( test )"
@@ -38,24 +38,48 @@ BDEPEND="
 	dev-python/pdm
 "
 
-# pdm runs the venv interpreter as `python -EsS` on the host pdm tree.
-# -E ignores PYTHONDONTWRITEBYTECODE, so that process tries to write
-# bytecode beside the system modules. Predict the site-packages directory:
-# the sandbox still denies the writes, and the merge does not fail.
-pdm_predict_host_bytecode() {
-	local script shebang py site found=0
-	for script in /usr/lib/python-exec/*/pdm; do
-		[[ -f ${script} ]] || continue
-		found=1
-		shebang=$(head -n 1 "${script}") || die
-		py=${shebang#\#!}
-		py=${py%%[[:space:]]*}
-		site=$(
-			"${py}" -c 'import pdm, pathlib; print(pathlib.Path(next(iter(pdm.__path__))).resolve().parent)'
-		) || die
-		addpredict "${site}"
+# pdm runs the virtualenv's interpreter on pdm's own modules, with flags that
+# ignore PYTHONDONTWRITEBYTECODE. When that interpreter is not the one pdm is
+# installed for, it writes bytecode for its own version beside the live modules,
+# which only the sandbox stops, and a prefix build has none. Copy those modules
+# into the build directory, and let pdm_run use the copy.
+# pdm finds packaging and dep_logic through their metadata, so without the
+# .dist-info directories it still uses the live modules.
+pdm_copy_modules() {
+	local script py site found module path
+	PDM_SCRIPT=
+	for script in "${BROOT}/usr/lib/python-exec/${EPYTHON}/pdm" "${BROOT}"/usr/lib/python-exec/*/pdm; do
+		if [[ -f ${script} ]]; then
+			PDM_SCRIPT=${script}
+			break
+		fi
 	done
-	[[ ${found} -eq 1 ]] || die "pdm python-exec script is missing"
+	[[ -n ${PDM_SCRIPT} ]] || die "pdm python-exec script is missing"
+	py=$(head -n 1 "${PDM_SCRIPT}") || die
+	py=${py#\#!}
+	py=${py%%[[:space:]]*}
+	site=$("${py}" -P -c 'import os, pdm; print(os.path.dirname(pdm.__path__[0]))') || die
+
+	PDM_MODULES="${T}/pdm-modules"
+	mkdir -p "${PDM_MODULES}" || die
+	cp -r "${site}"/{pdm,packaging,dep_logic} "${site}"/{packaging,dep_logic}-*.dist-info \
+		"${PDM_MODULES}/" || die
+
+	found=$(PYTHONPATH="${PDM_MODULES}" "${py}" -P -c '
+import importlib.metadata, os, pdm
+print("pdm", os.path.dirname(pdm.__path__[0]))
+for module in "packaging", "dep_logic":
+    print(module, importlib.metadata.distribution(module).locate_file(""))
+') || die "pdm's modules cannot be located"
+	while read -r module path; do
+		[[ ${path} == "${PDM_MODULES}" ]] \
+			|| die "${module} resolves to ${path}, not to the private copy in ${PDM_MODULES}"
+	done <<< "${found}"
+}
+
+# Only pdm sees the copy. pip and pytest use the virtualenv's own modules.
+pdm_run() {
+	PYTHONPATH="${PDM_MODULES}" "${PDM_SCRIPT}" "$@"
 }
 
 # Point the implicit PyPI source at the unpacked dists/ directory.
@@ -80,7 +104,7 @@ pdm_point_pypi_at_dists() {
 # merged path. Symlinks stay pointed at the system interpreter.
 pdm_rewrite_venv_paths() {
 	local venv=$1 dest=$2
-	/usr/bin/python3.13 -c '
+	"${BROOT}/usr/bin/python3.13" -c '
 import pathlib, sys
 root, old, new = sys.argv[1:]
 old_b, new_b = old.encode(), new.encode()
@@ -116,16 +140,16 @@ src_prepare() {
 }
 
 src_test() {
-	pdm_predict_host_bytecode
+	pdm_copy_modules
 	local venv="${T}/venv" saved_path="${PATH}"
-	/usr/bin/python3.13 -m venv "${venv}" || die
+	"${EPREFIX}/usr/bin/python3.13" -m venv "${venv}" || die
 	export VIRTUAL_ENV="${venv}"
 	export PATH="${venv}/bin:${PATH}"
 	export PDM_CHECK_UPDATE=false
 	# A bare /usr/bin/python3.13 makes pdm create ${S}/.venv and sync into it.
 	# Point at the interpreter inside the virtualenv we just created.
-	pdm use -f "${venv}/bin/python" || die
-	PDM_BUILD_SCM_VERSION="${PV}" pdm sync -G dev || die
+	pdm_run use -f "${venv}/bin/python" || die
+	PDM_BUILD_SCM_VERSION="${PV}" pdm_run sync -G dev || die
 	"${venv}/bin/python" -m pytest tests \
 		--deselect tests/test_api.py::test_parse_variables \
 		--deselect tests/test_api.py::test_parse_modules \
@@ -136,17 +160,17 @@ src_test() {
 }
 
 src_install() {
-	pdm_predict_host_bytecode
+	pdm_copy_modules
 	local dest=/usr/lib/${PN}
 	local venv="${ED}${dest}"
-	/usr/bin/python3.13 -m venv "${venv}" || die
+	"${EPREFIX}/usr/bin/python3.13" -m venv "${venv}" || die
 	export VIRTUAL_ENV="${venv}"
 	export PDM_CHECK_UPDATE=false
 	# A bare /usr/bin/python3.13 makes pdm create ${S}/.venv and sync into it.
 	# That tree is not merged. Install a non-editable copy into this virtualenv
 	# so the console script survives after the work directory is removed.
-	pdm use -f "${venv}/bin/python" || die
-	PDM_BUILD_SCM_VERSION="${PV}" pdm sync --prod --no-editable || die
+	pdm_run use -f "${venv}/bin/python" || die
+	PDM_BUILD_SCM_VERSION="${PV}" pdm_run sync --prod --no-editable || die
 	if use format; then
 		"${VIRTUAL_ENV}/bin/pip" install \
 			--disable-pip-version-check \
@@ -154,7 +178,7 @@ src_install() {
 			--find-links="${WORKDIR}/dists" \
 			'cmakelang==0.6.13' 'six==1.16.0' || die
 	fi
-	pdm_rewrite_venv_paths "${venv}" "${dest}"
+	pdm_rewrite_venv_paths "${venv}" "${EPREFIX}${dest}"
 	dosym "../lib/${PN}/bin/${PN}" "/usr/bin/${PN}"
 	if use format; then
 		dosym "../lib/${PN}/bin/cmake-format" /usr/bin/cmake-format

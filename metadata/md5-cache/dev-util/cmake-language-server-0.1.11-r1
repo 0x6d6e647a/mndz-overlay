@@ -14,4 +14,4 @@ RESTRICT=!test? ( test )
 SLOT=0
 SRC_URI=https://github.com/regen100/cmake-language-server/archive/refs/tags/v0.1.11.tar.gz -> cmake-language-server-0.1.11.tar.gz https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/cmake-language-server-0.1.11/cmake-language-server-0.1.11-deps.tar.xz
 _eclasses_=eapi9-pipestatus	d2c134036ac31c3085aebc9147f572bd	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	python-single-r1	47d8ac9be330c9366112b78fd4f8ce57	python-utils-r1	cbe123a11188819ffec431de2c5f2d5a	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5
-_md5_=8edc7208ac1ebcbd36f5739793c13c4d
+_md5_=0599129ff0688004c2c8a59446e052ac
