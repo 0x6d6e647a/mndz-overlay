@@ -9,6 +9,7 @@ BDEPEND=">=dev-lang/go-1.27.3:="
 
 DESCRIPTION="bd – Beads: Distributed graph issue tracker for AI agents"
 HOMEPAGE="https://github.com/gastownhall/beads"
+# Upstream commit: 581c4b783230bee1a89d4f4818922f19881697cc
 SRC_URI="https://github.com/gastownhall/beads/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/beads-${PV}/beads-${PV}-vendor.tar.xz"
 

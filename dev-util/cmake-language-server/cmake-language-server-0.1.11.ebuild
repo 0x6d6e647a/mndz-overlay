@@ -8,6 +8,7 @@ inherit python-single-r1
 
 DESCRIPTION="CMake LSP Implementation"
 HOMEPAGE="https://github.com/regen100/cmake-language-server"
+# Upstream commit: 3e5e86736cc0ca6c8fa6e725347b22021f9af9ce
 SRC_URI="
 	https://github.com/regen100/cmake-language-server/archive/refs/tags/v0.1.11.tar.gz
 		-> ${P}.tar.gz

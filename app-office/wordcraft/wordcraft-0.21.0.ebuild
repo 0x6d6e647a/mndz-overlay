@@ -13,6 +13,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native word processor"
 HOMEPAGE="https://getartcraft.com/apps/wordcraft https://github.com/storytold/wordcraft"
+# Upstream commit: 261c6192c03d90fe6de6ca2ccd4beae37f865159
 SRC_URI="https://github.com/storytold/wordcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/wordcraft-${PV}/wordcraft-${PV}-crates.tar.xz"
 

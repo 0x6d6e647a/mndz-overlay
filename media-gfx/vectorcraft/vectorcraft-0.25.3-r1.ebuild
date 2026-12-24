@@ -11,6 +11,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native vector editor"
 HOMEPAGE="https://getartcraft.com/apps/vectorcraft https://github.com/storytold/vectorcraft"
+# Upstream commit: c390b247d77ec5ee50ac5e2bde6acb41c7fa8b9d
 SRC_URI="https://github.com/storytold/vectorcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/vectorcraft-${PV}/vectorcraft-${PV}-crates.tar.xz"
 

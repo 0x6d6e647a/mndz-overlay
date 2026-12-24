@@ -11,6 +11,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native video editor"
 HOMEPAGE="https://getartcraft.com/apps/filmcraft https://github.com/storytold/filmcraft"
+# Upstream commit: b2853f13f27f3bafdaf96666f9c5f121bf98f7df
 SRC_URI="https://github.com/storytold/filmcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/filmcraft-${PV}/filmcraft-${PV}-crates.tar.xz"
 

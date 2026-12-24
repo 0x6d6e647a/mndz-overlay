@@ -9,6 +9,7 @@ inherit python-single-r1
 DESCRIPTION="MCP server for delegating tasks to Codex CLI subagents"
 HOMEPAGE="https://github.com/kky42/codex-as-mcp"
 # Archive tag is the raw git tag. This seed tag has no v prefix.
+# Upstream commit: 4642dff3849442828bb3adec8cac7bdb85c40f7b
 SRC_URI="
 	https://github.com/kky42/codex-as-mcp/archive/refs/tags/v2026.6.29.1.tar.gz
 		-> ${P}.tar.gz

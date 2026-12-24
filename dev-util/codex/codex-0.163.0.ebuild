@@ -38,6 +38,7 @@ CHECKREQS_DISK_BUILD="20G"
 
 DESCRIPTION="OpenAI Codex CLI (from-source rusty_v8)"
 HOMEPAGE="https://github.com/openai/codex"
+# Upstream commit: 83086188ae0614bd882818ff1aa23f3194962012
 SRC_URI="
 	https://github.com/openai/${PN}/archive/refs/tags/rust-v${PV}.tar.gz
 		-> ${P}.tar.gz

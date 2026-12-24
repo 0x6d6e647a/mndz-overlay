@@ -9,6 +9,7 @@ BDEPEND=">=dev-lang/go-1.25.8:="
 
 DESCRIPTION="Gas Town – workspace manager for multi-agent coding"
 HOMEPAGE="https://github.com/gastownhall/gastown"
+# Upstream commit: 319d33a91b2deca59bba6dd26be6b9daf8eaacf6
 SRC_URI="https://github.com/gastownhall/gastown/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/gastown-${PV}/gastown-${PV}-vendor.tar.xz"
 

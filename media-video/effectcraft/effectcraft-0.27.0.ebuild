@@ -11,6 +11,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native visual effects compositor"
 HOMEPAGE="https://getartcraft.com/apps/effectcraft https://github.com/storytold/effectcraft"
+# Upstream commit: f34b176a0ced3c852ecc5be9addffcfdbbdc1573
 SRC_URI="https://github.com/storytold/effectcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/effectcraft-${PV}/effectcraft-${PV}-crates.tar.xz"
 

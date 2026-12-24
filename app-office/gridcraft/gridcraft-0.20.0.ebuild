@@ -11,6 +11,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native spreadsheet"
 HOMEPAGE="https://getartcraft.com/apps/gridcraft https://github.com/storytold/gridcraft"
+# Upstream commit: fc9fd456b70041e7beced6d295085b83349c3ea3
 SRC_URI="https://github.com/storytold/gridcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/gridcraft-${PV}/gridcraft-${PV}-crates.tar.xz"
 

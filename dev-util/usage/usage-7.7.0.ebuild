@@ -14,6 +14,7 @@ inherit cargo shell-completion
 
 DESCRIPTION="Spec and CLI for defining CLI tools (completions, docs, man pages)"
 HOMEPAGE="https://usage.jdx.dev https://github.com/jdx/usage"
+# Upstream commit: 2e743664aec23f6a2032d266a1d4fcc861e9b818
 SRC_URI="https://github.com/jdx/usage/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/usage-${PV}/usage-${PV}-crates.tar.xz"
 

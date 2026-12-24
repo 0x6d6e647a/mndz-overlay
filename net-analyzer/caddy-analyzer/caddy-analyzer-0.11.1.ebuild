@@ -7,6 +7,7 @@ inherit go-module optfeature shell-completion
 
 DESCRIPTION="Caddy access log analyzer, security inspector, and TUI dashboard"
 HOMEPAGE="https://github.com/lenny-ts/caddy-analyzer"
+# Upstream commit: 9ed6ad38d133835624b7a6c937a12d0fe30a97d7
 SRC_URI="
 	https://github.com/lenny-ts/caddy-analyzer/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz
 	https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/caddy-analyzer-${PV}/caddy-analyzer-${PV}-vendor.tar.xz

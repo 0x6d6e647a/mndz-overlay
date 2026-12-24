@@ -13,6 +13,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native 2D CAD"
 HOMEPAGE="https://getartcraft.com/apps/cadcraft https://github.com/storytold/cadcraft"
+# Upstream commit: 298515c692d8e90ad93683275c3fbb76b3a4a687
 SRC_URI="https://github.com/storytold/cadcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/cadcraft-${PV}/cadcraft-${PV}-crates.tar.xz"
 

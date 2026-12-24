@@ -13,6 +13,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native page layout"
 HOMEPAGE="https://getartcraft.com/apps/designcraft https://github.com/storytold/designcraft"
+# Upstream commit: e5000ffe675b4e0fc1b992e2ae81367c9e4034f3
 SRC_URI="https://github.com/storytold/designcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/designcraft-${PV}/designcraft-${PV}-crates.tar.xz"
 

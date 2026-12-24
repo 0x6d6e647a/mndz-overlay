@@ -11,6 +11,7 @@ inherit cargo prefix
 
 DESCRIPTION="Cargo subcommand for LLVM source-based code coverage"
 HOMEPAGE="https://github.com/taiki-e/cargo-llvm-cov"
+# Upstream commit: 72dbaf99c6db8ca85e6f85bf01796a679a3f6d23
 SRC_URI="https://github.com/taiki-e/cargo-llvm-cov/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/cargo-llvm-cov-${PV}/cargo-llvm-cov-${PV}-crates.tar.xz"
 

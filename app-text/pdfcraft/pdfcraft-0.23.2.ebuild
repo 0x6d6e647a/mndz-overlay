@@ -13,6 +13,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native PDF tool"
 HOMEPAGE="https://getartcraft.com/apps/pdfcraft https://github.com/storytold/pdfcraft"
+# Upstream commit: 1955e5635f37405e001a086eb00f06762d3296a7
 SRC_URI="https://github.com/storytold/pdfcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/pdfcraft-${PV}/pdfcraft-${PV}-crates.tar.xz"
 

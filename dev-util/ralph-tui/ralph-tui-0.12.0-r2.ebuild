@@ -7,6 +7,7 @@ inherit shell-completion
 
 DESCRIPTION="AI Agent Loop Orchestrator TUI"
 HOMEPAGE="https://github.com/subsy/ralph-tui"
+# Upstream commit: 8191b80182c01e1b4ffc0e294f801e49238ef8a6
 SRC_URI="
 	https://github.com/subsy/ralph-tui/archive/refs/tags/v${PV}.tar.gz
 		-> ${P}.tar.gz

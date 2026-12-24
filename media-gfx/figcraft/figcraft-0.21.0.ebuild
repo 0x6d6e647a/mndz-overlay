@@ -11,6 +11,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native interface design tool"
 HOMEPAGE="https://getartcraft.com/apps/figcraft https://github.com/storytold/figcraft"
+# Upstream commit: 8484515ecdaaeb1da86e4a452cad52b4d9bd5857
 SRC_URI="https://github.com/storytold/figcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/figcraft-${PV}/figcraft-${PV}-crates.tar.xz"
 

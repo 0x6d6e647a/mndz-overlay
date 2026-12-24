@@ -11,6 +11,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native slide decks"
 HOMEPAGE="https://getartcraft.com/apps/deckcraft https://github.com/storytold/deckcraft"
+# Upstream commit: 99f845c691382f9d6e38d224cd19b617ac49096d
 SRC_URI="https://github.com/storytold/deckcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/deckcraft-${PV}/deckcraft-${PV}-crates.tar.xz"
 

@@ -11,6 +11,7 @@ DEPEND="${RDEPEND}"
 
 DESCRIPTION="Dolt – Git for Data"
 HOMEPAGE="https://github.com/dolthub/dolt"
+# Upstream commit: b02ccd01f31bfeea40fe731e146eae8d60e12f7b
 SRC_URI="https://github.com/dolthub/dolt/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/dolt-${PV}/dolt-${PV}-vendor.tar.xz"
 

@@ -10,6 +10,7 @@ inherit toolchain-funcs
 
 DESCRIPTION="Live, self-modifying Common Lisp AI agent"
 HOMEPAGE="https://github.com/luciusmagn/autolith"
+# Upstream commit: cb12137fc0f25bf0faea85c6fa7f315175ad6608
 SRC_URI="
 	https://github.com/luciusmagn/autolith/archive/refs/tags/v${PV}.tar.gz
 		-> ${P}.tar.gz

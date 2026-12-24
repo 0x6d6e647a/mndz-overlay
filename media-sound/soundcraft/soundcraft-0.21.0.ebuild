@@ -11,6 +11,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native audio workstation"
 HOMEPAGE="https://getartcraft.com/apps/soundcraft https://github.com/storytold/soundcraft"
+# Upstream commit: 8e700934fd37f74377b21d8625329ac517012e54
 SRC_URI="https://github.com/storytold/soundcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/soundcraft-${PV}/soundcraft-${PV}-crates.tar.xz"
 

@@ -10,6 +10,7 @@ JEMALLOC_PV="5.3.0"
 
 DESCRIPTION="BadgerDB – embeddable key-value database (CLI)"
 HOMEPAGE="https://github.com/dgraph-io/badger"
+# Upstream commit: fbd8d2eefad8be8757249767255faf989945b599
 SRC_URI="
 	https://github.com/dgraph-io/badger/archive/refs/tags/v${PV}.tar.gz
 		-> ${P}.tar.gz

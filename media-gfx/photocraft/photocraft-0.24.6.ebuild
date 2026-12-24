@@ -13,6 +13,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native image editor"
 HOMEPAGE="https://getartcraft.com/apps/photocraft https://github.com/storytold/photocraft"
+# Upstream commit: 3d66f4ef4448acd3ff969884df052d4b8cacf2f7
 SRC_URI="https://github.com/storytold/photocraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/photocraft-${PV}/photocraft-${PV}-crates.tar.xz"
 

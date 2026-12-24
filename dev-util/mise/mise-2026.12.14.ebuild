@@ -13,6 +13,7 @@ inherit cargo shell-completion
 
 DESCRIPTION="Dev tools, env vars, and tasks in one CLI"
 HOMEPAGE="https://mise.en.dev https://github.com/jdx/mise"
+# Upstream commit: e169c8a0362409866a7293714a9e9922ef804945
 SRC_URI="https://github.com/jdx/mise/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/mise-${PV}/mise-${PV}-crates.tar.xz"
 

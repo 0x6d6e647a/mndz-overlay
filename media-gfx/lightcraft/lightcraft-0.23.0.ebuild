@@ -11,6 +11,7 @@ inherit cargo mndz-cargo desktop xdg
 
 DESCRIPTION="Open-source native photo developer"
 HOMEPAGE="https://getartcraft.com/apps/lightcraft https://github.com/storytold/lightcraft"
+# Upstream commit: 4ddea79fae78d10b3d2b86ac108a26fa9ed01581
 SRC_URI="https://github.com/storytold/lightcraft/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/lightcraft-${PV}/lightcraft-${PV}-crates.tar.xz"
 

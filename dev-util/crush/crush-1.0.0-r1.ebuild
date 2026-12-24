@@ -9,6 +9,7 @@ BDEPEND=">=dev-lang/go-1.27.4:="
 
 DESCRIPTION="Crush – Terminal-based AI coding assistant"
 HOMEPAGE="https://github.com/charmbracelet/crush"
+# Upstream commit: 4ffa23c99ecc5d125c5770605bbe2999f10dd9f0
 SRC_URI="https://github.com/charmbracelet/crush/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 SRC_URI+=" https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/crush-${PV}/crush-${PV}-vendor.tar.xz"
 
