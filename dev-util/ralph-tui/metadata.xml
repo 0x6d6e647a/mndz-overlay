@@ -2,6 +2,9 @@
 <!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
 <pkgmetadata>
 	<!-- maintainer-needed -->
+	<use>
+		<flag name="ralph-sounds">Install the sound clips of the ralph notification mode. No license is known for them.</flag>
+	</use>
 	<upstream>
 		<bugs-to>https://github.com/subsy/ralph-tui/issues</bugs-to>
 		<remote-id type="github">subsy/ralph-tui</remote-id>

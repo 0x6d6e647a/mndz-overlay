@@ -4,12 +4,12 @@ DESCRIPTION=AI Agent Loop Orchestrator TUI
 EAPI=8
 HOMEPAGE=https://github.com/subsy/ralph-tui
 INHERIT=shell-completion
-IUSE=test
-KEYWORDS=~amd64 ~arm64
-LICENSE=MIT
+IUSE=ralph-sounds test
+KEYWORDS=~amd64
+LICENSE=MIT BSD ISC Unicode-3.0 ZLIB ralph-sounds? ( all-rights-reserved )
 RDEPEND=>=dev-lang/bun-bin-1.3.6:0
-RESTRICT=!test? ( test )
+RESTRICT=!test? ( test ) ralph-sounds? ( bindist )
 SLOT=0
 SRC_URI=https://github.com/subsy/ralph-tui/archive/refs/tags/v0.12.0.tar.gz -> ralph-tui-0.12.0.tar.gz https://github.com/0x6d6e647a/mndz-overlay-assets/releases/download/ralph-tui-0.12.0/ralph-tui-0.12.0-deps.tar.xz
 _eclasses_=shell-completion	42587a281b8b546975e45fad82edcb50	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5
-_md5_=47c7ac8659dd6c90177031b9a904d607
+_md5_=e8c5d49266ce136e5a05bdc4ce809e14
