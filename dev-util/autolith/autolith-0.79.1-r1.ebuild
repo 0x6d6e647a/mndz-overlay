@@ -100,7 +100,7 @@ src_prepare() {
 	host_pv=$(echo "${host_pv}" | tr -d '[:space:]')
 
 	ver_test "${host_pv}" -ge "${floor}" ||
-		die "host SBCL ${host_pv} is older than Autolith floor ${floor} (need >=dev-lisp/sbcl-2.6.10:=[source]-${floor}[source])"
+		die "host SBCL ${host_pv} is older than Autolith floor ${floor} (need >=dev-lisp/sbcl-${floor}[source])"
 
 	# Stamp build-time identity into the tree (build ≡ run ≡ sources).
 	printf '%s\n' "${host_pv}" > sbcl.version || die
@@ -116,7 +116,7 @@ set -euo pipefail
 
 fail() {
 	printf 'Autolith (Gentoo package): %s\n' "$1" >&2
-	printf 'Install >=dev-lisp/sbcl-2.6.10:=[source] with USE=source; do not use bin/autolith-runtime --install.\n' >&2
+	printf '%s\n' "${2:-Install dev-lisp/sbcl with USE=source; do not use bin/autolith-runtime --install.}" >&2
 	exit 1
 }
 
@@ -158,7 +158,7 @@ fi
 
 sbcl_command=${AUTOLITH_SBCL:-}
 if [[ -z "$sbcl_command" ]]; then
-	sbcl_command=$(command -v sbcl 2>/dev/null) || fail "SBCL not found; set AUTOLITH_SBCL or install >=dev-lisp/sbcl-2.6.10:=[source]."
+	sbcl_command=$(command -v sbcl 2>/dev/null) || fail "SBCL not found; set AUTOLITH_SBCL or install dev-lisp/sbcl."
 fi
 [[ -x "$sbcl_command" ]] || fail "AUTOLITH_SBCL does not name an executable."
 
@@ -167,7 +167,8 @@ actual=$("$sbcl_command" --noinform --no-userinit --no-sysinit --non-interactive
 	fail "could not probe SBCL version."
 actual=$(printf '%s' "$actual" | tr -d '[:space:]')
 [[ "$actual" == "$expected_version" ]] ||
-	fail "SBCL is $actual, packaged Autolith expects $expected_version."
+	fail "SBCL is $actual, packaged Autolith expects $expected_version." \
+		"Re-emerge dev-util/autolith, or unset AUTOLITH_SBCL if it names another SBCL."
 
 exec "$sbcl_command" --script "$script_path" "${script_arguments[@]}"
 EOF
@@ -550,7 +551,7 @@ QLOT_00_FHS
 	# --- Synthetic SBCL source root (USE=source layout) ---
 	local gentoo_src="${BROOT}/usr/$(get_libdir)/sbcl/src"
 	[[ -d ${gentoo_src} ]] ||
-		die "Gentoo SBCL sources missing at ${gentoo_src}; need USE=source on >=dev-lisp/sbcl-2.6.10:=[source]"
+		die "Gentoo SBCL sources missing at ${gentoo_src}; need USE=source on dev-lisp/sbcl"
 	mkdir -p "${T}/sbcl-source-root" || die
 	printf '"%s"\n' "${host_pv}" > "${T}/sbcl-source-root/version.lisp-expr" || die
 	ln -sfn "${gentoo_src}" "${T}/sbcl-source-root/src" || die

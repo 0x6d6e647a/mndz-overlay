@@ -152,9 +152,11 @@
   '((:daemon-launcher-blob "bin/autolithd")
     (:daemon-entry-blob "bin/autolithd.lisp")))
 
-(defun recovery-layout ()
-  ;; Version 2 has two layouts. A missing file and missing manifest key
-  ;; must not make a required input look optional.
+(defparameter *minimum-version-input*
+  '(:sbcl-minimum-version-blob "sbcl-minimum.version"))
+
+(defun recovery-builder-paths ()
+  ;; The files that the packaged release records in its recovery manifest.
   (let* ((builder (builder-form "script/build-recovery.lisp"))
          (labels (find 'labels (cddr builder) :key #'car))
          (identity (assoc 'source-identity (second labels)))
@@ -162,12 +164,17 @@
          (paths (second (assoc 'paths bindings))))
     (unless (and (consp paths) (eq (first paths) 'quote) (every #'stringp (second paths)))
       (fail "Cannot read recovery builder source-identity paths"))
-    (let ((specific (loop for entry in (append *trace-inputs* *daemon-inputs*)
-                          when (member (second entry) (second paths) :test #'equal)
-                            collect entry)))
-      (unless (member specific (list *trace-inputs* *daemon-inputs*) :test #'equal)
-        (fail "Mixed or incomplete recovery builder inputs: ~S" specific))
-      specific)))
+    (second paths)))
+
+(defun recovery-layout (paths)
+  ;; Version 2 has two layouts. A missing file and missing manifest key
+  ;; must not make a required input look optional.
+  (let ((specific (loop for entry in (append *trace-inputs* *daemon-inputs*)
+                        when (member (second entry) paths :test #'equal)
+                          collect entry)))
+    (unless (member specific (list *trace-inputs* *daemon-inputs*) :test #'equal)
+      (fail "Mixed or incomplete recovery builder inputs: ~S" specific))
+    specific))
 
 (defun check-recovery-input (fields key path)
   (unless (and (= 1 (loop for (name) on fields by #'cddr count (eq name key)))
@@ -177,7 +184,8 @@
 
 (defun check-recovery-manifest ()
   (let* ((recovery (manifest-fields (read-manifest "recovery/manifest.sexp") :recovery-image 2))
-         (layout (recovery-layout)))
+         (paths (recovery-builder-paths))
+         (layout (recovery-layout paths)))
     (check-provenance recovery "Recovery")
     (dolist (entry (append *recovery-inputs* layout))
       (destructuring-bind (key path) entry
@@ -186,9 +194,13 @@
       (when (or (nth-value 2 (get-properties recovery (list (first entry))))
                 (probe-file (merge-pathnames (second entry) *share*)))
         (fail "Mixed recovery layouts: unexpected ~S or ~A" (first entry) (second entry))))
-    (when (or (getf recovery :sbcl-minimum-version-blob)
-              (probe-file (merge-pathnames "sbcl-minimum.version" *share*)))
-      (check-recovery-input recovery :sbcl-minimum-version-blob "sbcl-minimum.version"))))
+    ;; Releases before 0.81.0 record this file. Later ones may still ship it.
+    (destructuring-bind (key path) *minimum-version-input*
+      (if (member path paths :test #'equal)
+          (check-recovery-input recovery key path)
+          (when (nth-value 2 (get-properties recovery (list key)))
+            (fail "Unexpected recovery manifest blob: ~S, the recovery builder does not list ~A"
+                  key path))))))
 
 ;;; 5. The active core's own probe against the share, in the caller's environment.
 (defun check-active-probe ()
