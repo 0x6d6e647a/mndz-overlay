@@ -4,9 +4,13 @@
 	<!-- maintainer-needed -->
 	<longdescription lang="en">
 		Grok Bot is the prebuilt desktop agent from xAI. This package installs
-		the upstream Linux build under /opt/Grok Bot, with a /usr/bin/grok-bot
-		symlink and the upstream desktop file for the grokbot and sand schemes.
+		the upstream Linux build under /opt/grok-bot, with a /usr/bin/grok-bot
+		command and the upstream desktop file for the grokbot and sand schemes.
 	</longdescription>
+	<use>
+		<flag name="apparmor">Install an AppArmor profile that lets the app create user namespaces for its sandbox. Kernels that restrict them, such as Ubuntu's, stop the app without it</flag>
+		<flag name="suid">Install the sandbox helper setuid root, for systems where unprivileged users cannot create user namespaces</flag>
+	</use>
 	<upstream>
 		<remote-id type="website">https://x.ai/bot</remote-id>
 	</upstream>
