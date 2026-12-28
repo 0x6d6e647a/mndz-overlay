@@ -26,6 +26,7 @@ RESTRICT="bindist mirror strip"
 QA_PREBUILT="opt/claude-desktop/*"
 
 # apparmor: the profile uses abi/4.0, which apparmor-profiles has from 4.1.1.
+# It cannot be installed in a prefix, where the host loads the profile.
 # cowork: the app's VM runs with qemu's sandbox and user networking.
 RDEPEND="
 	>=sys-libs/glibc-2.34
@@ -56,8 +57,10 @@ RDEPEND="
 	x11-libs/pango
 	x11-misc/xdg-utils
 	apparmor? (
-		>=sec-policy/apparmor-profiles-4.1.1
-		sys-apps/apparmor
+		!prefix? (
+			>=sec-policy/apparmor-profiles-4.1.1
+			sys-apps/apparmor
+		)
 	)
 	command-sandbox? (
 		net-misc/socat
