@@ -1,0 +1,11 @@
+#!/bin/sh
+# hprefixify adds EPREFIX to each path below.
+#
+# Electron bundles a fontconfig that reads the host's fonts directory, so
+# put the prefix's first.
+export FONTCONFIG_PATH="/etc/fonts${FONTCONFIG_PATH:+:${FONTCONFIG_PATH}}"
+# With USE=cowork, the app reads these instead of the host's paths.
+export COWORK_QEMU="@QEMU@"
+export COWORK_FIRMWARE="@FIRMWARE@"
+export COWORK_VFSD="@VIRTIOFSD@"
+exec "/opt/claude-desktop/claude-desktop" "$@"

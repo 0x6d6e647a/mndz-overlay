@@ -1,0 +1,10 @@
+# Names the app and lets it create user namespaces for its own sandbox. It
+# does not confine the app. Local rules go in local/claude-desktop.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile claude-desktop "@EPREFIX@/opt/claude-desktop/claude-desktop" flags=(unconfined) {
+  userns,
+
+  include if exists <local/claude-desktop>
+}

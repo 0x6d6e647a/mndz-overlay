@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		Claude Desktop is Anthropic's desktop app for Claude. This package
+		installs the prebuilt app from Anthropic's apt repository under
+		/opt/claude-desktop, without the apt source and signing key that the
+		Debian package adds. Native installs turn off the app's notice about
+		newer versions through /etc/claude-desktop/managed-settings.json,
+		which also stops the app's own copy of Claude Code from updating
+		itself. Prefix installs keep the notice, because the app reads that
+		file only from the host's /etc.
+	</longdescription>
+	<use>
+		<flag name="apparmor">Install an AppArmor profile that lets the app create user namespaces for its sandbox. Kernels that restrict them, such as Ubuntu's, stop the app without it</flag>
+		<flag name="command-sandbox">Install <pkg>sys-apps/bubblewrap</pkg> and <pkg>net-misc/socat</pkg>, which Claude's command sandbox runs</flag>
+		<flag name="cowork">Install what Cowork's virtual machine needs: <pkg>app-emulation/qemu</pkg>, its firmware at the paths the app opens, and <pkg>app-emulation/virtiofsd</pkg></flag>
+		<flag name="gnome">Install the search provider that lists Claude Code sessions, and offers a new chat, in GNOME Shell's search</flag>
+		<flag name="suid">Install the sandbox helper setuid root, for systems where unprivileged users cannot create user namespaces</flag>
+	</use>
+	<upstream>
+		<bugs-to>https://support.claude.com/</bugs-to>
+	</upstream>
+</pkgmetadata>
