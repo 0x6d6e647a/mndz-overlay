@@ -4,8 +4,10 @@
 	<!-- maintainer-needed -->
 	<longdescription lang="en">
 		Kiro CLI is the prebuilt command-line agent. This package installs
-		kiro-cli, kiro-cli-chat, and kiro-cli-term under /usr/bin from the
-		headless archive selected by the profile libc.
+		kiro-cli in /usr/bin from the headless archive selected by the
+		profile libc. On glibc it also installs the program's runtime in
+		/usr/lib/kiro-cli, so that kiro-cli does not extract a copy into
+		each user's home.
 	</longdescription>
 	<upstream>
 		<bugs-to>https://github.com/kirodotdev/Kiro/issues</bugs-to>
