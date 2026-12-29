@@ -27,7 +27,7 @@ LICENSE+="
 # vendor/hayro-interpret embeds a CC0 ICC profile and PDFium Foxit fonts (BSD).
 LICENSE+="OFL-1.1 ISC CC0-1.0 BSD"
 SLOT="0"
-KEYWORDS="-* ~amd64 ~arm ~arm64 ~loong ~ppc64 ~riscv ~s390 ~sparc ~x86"
+KEYWORDS="-* ~amd64 ~arm64 ~loong ~ppc64 ~riscv ~x86"
 IUSE="+gui +cli +portal +X +wayland test cups"
 REQUIRED_USE="|| ( gui cli ) gui? ( || ( X wayland ) )"
 RESTRICT="!test? ( test )"
