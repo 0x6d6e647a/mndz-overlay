@@ -20,7 +20,7 @@ LICENSE="MIT"
 SLOT="0"
 # Tilde form of every arch that ::gentoo keywords for the dev-lang/python slot
 # in PYTHON_COMPAT. Free-threaded slots and live ebuilds are excluded.
-KEYWORDS="~alpha ~amd64 ~arm ~arm64 ~hppa ~loong ~m68k ~mips ~ppc ~ppc64 ~riscv ~s390 ~sparc ~x86"
+KEYWORDS="~amd64 ~arm64"
 IUSE="+format test"
 RESTRICT="!test? ( test )"
 REQUIRED_USE="${PYTHON_REQUIRED_USE}"
