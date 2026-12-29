@@ -22,9 +22,13 @@ src_unpack() {
 
 LICENSE="Apache-2.0"
 SLOT="0"
-KEYWORDS="-* ~amd64"
+KEYWORDS="-* ~amd64 ~arm64"
 IUSE="bundled-claude external-claude test"
-REQUIRED_USE="?? ( bundled-claude external-claude )"
+# The deps archive has the bundled Claude CLI only for amd64.
+REQUIRED_USE="
+	?? ( bundled-claude external-claude )
+	arm64? ( !bundled-claude )
+"
 RESTRICT="!test? ( test )"
 
 RDEPEND="
@@ -62,9 +66,10 @@ src_install() {
 			dostrip -x "${claude#"${ED}"}"
 		done
 	else
-		# npm --global still extracts this transitive optional platform package.
+		# npm --global still extracts the transitive optional package of the
+		# platform when the deps archive has it.
 		local bundled
-		for bundled in "${ED}"/usr/lib*/node_modules/@agentclientprotocol/claude-agent-acp/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64; do
+		for bundled in "${ED}"/usr/lib*/node_modules/@agentclientprotocol/claude-agent-acp/node_modules/@anthropic-ai/claude-agent-sdk-linux-*; do
 			[[ -e ${bundled} ]] || continue
 			rm -rf "${bundled}" || die "could not remove bundled Claude CLI"
 		done
