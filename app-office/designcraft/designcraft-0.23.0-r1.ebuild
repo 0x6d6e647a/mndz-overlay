@@ -28,7 +28,7 @@ LICENSE+="
 # Moby Hyphenator II list and patterns trained from it.
 LICENSE+="OFL-1.1 public-domain CC0-1.0"
 SLOT="0"
-KEYWORDS="-* ~amd64 ~arm ~arm64 ~loong ~ppc64 ~riscv ~s390 ~sparc ~x86"
+KEYWORDS="-* ~amd64 ~arm ~arm64 ~loong ~ppc64 ~riscv ~x86"
 IUSE="+gui +cli +portal +X +wayland test"
 REQUIRED_USE="|| ( gui cli ) gui? ( || ( X wayland ) )"
 RESTRICT="!test? ( test )"
