@@ -22,9 +22,11 @@ LICENSE+="
 	CDLA-Permissive-2.0 ISC MIT MPL-2.0 UoI-NCSA Unicode-3.0 ZLIB
 "
 SLOT="0"
-KEYWORDS="-* ~amd64 ~arm ~arm64 ~loong ~ppc64 ~riscv ~s390 ~sparc ~x86"
+KEYWORDS="-* ~amd64 ~arm ~arm64 ~loong ~ppc64 ~riscv ~x86"
 IUSE="+gui +cli +portal +X +wayland test whisper vaapi nvenc"
 REQUIRED_USE="|| ( gui cli ) gui? ( || ( X wayland ) )"
+# Flags without their dependencies on an architecture
+REQUIRED_USE+=" arm? ( !nvenc ) loong? ( !nvenc ) ppc64? ( !nvenc ) riscv? ( !nvenc )"
 RESTRICT="!test? ( test )"
 
 # gui still needs xdg-open. The CLI links the GPU stack.
