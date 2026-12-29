@@ -23,7 +23,7 @@ LICENSE+="
 	Unicode-3.0 ZLIB
 "
 SLOT="0"
-KEYWORDS="-* ~amd64 ~arm ~arm64 ~loong ~ppc64 ~riscv ~s390 ~sparc ~x86"
+KEYWORDS="-* ~amd64 ~arm ~arm64 ~loong ~ppc64 ~riscv ~x86"
 IUSE="+gui +cli +portal +X +wayland test +heif rawnind-model"
 REQUIRED_USE="|| ( gui cli ) gui? ( || ( X wayland ) )"
 RESTRICT="!test? ( test )"
