@@ -18,7 +18,7 @@ LICENSE="MIT"
 # Dependent crate licenses
 LICENSE+=" MIT Unicode-3.0"
 SLOT="0"
-KEYWORDS="~amd64 ~arm ~arm64 ~loong ~mips ~ppc ~ppc64 ~riscv ~s390 ~sparc ~x86"
+KEYWORDS="~amd64 ~arm ~arm64 ~ppc ~ppc64 ~riscv ~sparc ~x86"
 IUSE="+system-openssl +system-libgit2 +system-libcurl +libsecret +man test"
 REQUIRED_USE="system-libcurl? ( system-openssl )"
 RESTRICT="!test? ( test )"
