@@ -1,0 +1,10 @@
+# Names the app and lets it create user namespaces for its own sandbox. It
+# does not confine the app. Local rules go in local/kiro.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile kiro "@EPREFIX@/opt/kiro/kiro" flags=(unconfined) {
+  userns,
+
+  include if exists <local/kiro>
+}

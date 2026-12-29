@@ -3,7 +3,7 @@
 
 EAPI=8
 
-inherit desktop mndz-prefix-loader prefix
+inherit desktop mndz-prefix-loader prefix xdg
 
 DESCRIPTION="Kiro IDE desktop editor (prebuilt binary)"
 HOMEPAGE="https://kiro.dev/"
@@ -21,31 +21,30 @@ S="${WORKDIR}/Kiro"
 LICENSE="all-rights-reserved"
 SLOT="0"
 KEYWORDS="-* ~amd64 ~arm64"
-IUSE="+command-sandbox microsoft-auth"
+IUSE="apparmor +command-sandbox libnotify microsoft-auth pulseaudio suid wayland"
 RESTRICT="bindist mirror strip"
 
 # * covers the installed tree, including nested ELF files.
-QA_PREBUILT="usr/share/kiro/*"
+QA_PREBUILT="opt/kiro/*"
 
+# apparmor: the profile uses abi/4.0, which apparmor-profiles has from 4.1.1.
+# It cannot be installed in a prefix, where the host loads the profile.
 RDEPEND="
 	>=sys-libs/glibc-2.34
 	app-accessibility/at-spi2-core
 	app-crypt/libsecret
-	app-shells/bash-completion
 	dev-libs/expat
 	dev-libs/glib:2
 	dev-libs/nspr
 	dev-libs/nss
 	media-libs/alsa-lib
 	media-libs/libglvnd
-	media-libs/libpulse
 	media-libs/mesa
 	net-print/cups
 	sys-apps/dbus
 	virtual/libudev
 	x11-libs/cairo
-	x11-libs/gtk+:3
-	x11-libs/libnotify
+	x11-libs/gtk+:3[X,wayland?]
 	x11-libs/libX11
 	x11-libs/libxcb
 	x11-libs/libXcomposite
@@ -56,17 +55,26 @@ RDEPEND="
 	x11-libs/libxkbfile
 	x11-libs/libXrandr
 	x11-libs/pango
+	x11-misc/xdg-utils
+	apparmor? (
+		!prefix? (
+			>=sec-policy/apparmor-profiles-4.1.1
+			sys-apps/apparmor
+		)
+	)
 	command-sandbox? (
 		net-misc/socat
 		sys-apps/bubblewrap
 	)
+	libnotify? ( x11-libs/libnotify )
 	microsoft-auth? (
 		dev-libs/openssl
-		net-libs/libsoup:3
+		net-libs/libsoup:3.0
 		net-libs/webkit-gtk:4.1
 		net-misc/curl
 		sys-apps/util-linux
 	)
+	pulseaudio? ( media-libs/libpulse )
 "
 
 src_prepare() {
@@ -117,15 +125,17 @@ src_prepare() {
 
 src_install() {
 	# doins drops executable bits on the Electron tree.
-	dodir /usr/share/kiro
-	cp -a . "${ED}/usr/share/kiro/" || die "cp Kiro tree"
+	dodir /opt/kiro
+	cp -a . "${ED}/opt/kiro/" || die "cp Kiro tree"
 
-	# Keep the renderer helper unprivileged. A setuid bit in the tarball
-	# must not survive. A host without user namespaces needs a hand-made
-	# mode 4755 helper; this package does not chmod it.
-	fperms 0755 /usr/share/kiro/chrome-sandbox
+	# The mode in the tarball does not matter.
+	fperms "$(usex suid 4755 0755)" /opt/kiro/chrome-sandbox
 
-	mndz-prefix-loader_set "${ED}/usr/share/kiro" chrome-sandbox
+	mndz-prefix-loader_set "${ED}/opt/kiro" chrome-sandbox
+
+	# A Kiro that found no handler for kiro:// links wrote one to the home
+	# directory. Those from before the move to /opt name this path.
+	dosym -r /opt/kiro/kiro /usr/share/kiro/kiro
 
 	# In a prefix, the command is a wrapper that also points the bundled
 	# fontconfig at the prefix's fonts directory.
@@ -134,24 +144,38 @@ src_install() {
 		hprefixify "${T}/kiro"
 		dobin "${T}/kiro"
 	else
-		dosym -r /usr/share/kiro/bin/kiro /usr/bin/kiro
+		dosym -r /opt/kiro/bin/kiro /usr/bin/kiro
 	fi
 
-	newicon -s 1024 resources/app/resources/linux/code.png kiro.png
+	# Not -s 1024: the hicolor theme does not list that size, so desktops
+	# do not find an icon there.
+	newicon resources/app/resources/linux/code.png kiro.png
 
 	cat > "${T}/kiro.desktop" <<-EOF || die "desktop entry"
 		[Desktop Entry]
 		Name=Kiro
 		Comment=Kiro IDE
 		GenericName=Text Editor
-		Exec=${EPREFIX}/usr/bin/kiro --ozone-platform-hint=auto %F
+		Exec=${EPREFIX}/usr/bin/kiro %F
 		Icon=kiro
 		Type=Application
 		StartupNotify=true
 		Categories=Development;IDE;TextEditor;
+	EOF
+
+	# Kiro looks for a link handler by this name before it writes its own.
+	cat > "${T}/kiro-url-handler.desktop" <<-EOF || die "link handler entry"
+		[Desktop Entry]
+		Name=Kiro - URL Handler
+		Comment=Kiro IDE
+		Exec=${EPREFIX}/usr/bin/kiro --open-url %U
+		Icon=kiro
+		Type=Application
+		NoDisplay=true
+		StartupNotify=true
 		MimeType=x-scheme-handler/kiro;
 	EOF
-	domenu "${T}/kiro.desktop"
+	domenu "${T}"/kiro{,-url-handler}.desktop
 
 	insinto /usr/share/bash-completion/completions
 	newins resources/completions/bash/kiro kiro
@@ -163,10 +187,18 @@ src_install() {
 	EOF
 	insinto /etc/kiro
 	doins "${T}/policy.json"
+
+	if use apparmor; then
+		sed -e "s|@EPREFIX@|${EPREFIX}|" "${FILESDIR}/kiro.apparmor" \
+			> "${T}/kiro.apparmor" || die
+		insinto /etc/apparmor.d
+		newins "${T}/kiro.apparmor" kiro
+	fi
 }
 
 pkg_postinst() {
+	xdg_pkg_postinst
+
 	elog "UpdateMode is none"
 	elog "The command sandbox stays off until the user enables it and is Unavailable without bubblewrap"
-	elog "chrome-sandbox stays mode 0755 unless the operator sets mode 4755 on a host without user namespaces"
 }
