@@ -7,7 +7,7 @@ inherit shell-completion
 
 DESCRIPTION="The open source coding agent"
 HOMEPAGE="https://opencode.ai"
-ASSETS_REV="-r1"
+ASSETS_REV="-r2"
 # Upstream commit: e78283a2217c8c7501c5b45a4687ab1781f8e8c2
 SRC_URI="
 	https://github.com/anomalyco/opencode/archive/refs/tags/v${PV}.tar.gz
