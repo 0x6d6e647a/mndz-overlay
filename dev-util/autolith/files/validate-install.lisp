@@ -130,77 +130,59 @@
             (runtime-file file (format nil "declared ~A system file" name))))))))
 
 ;;; 3. Recovery manifest.
-(defparameter *recovery-inputs*
-  '((:runtime-blob "recovery/runtime.lisp")
-    (:builder-blob "script/build-recovery")
-    (:builder-source-blob "script/build-recovery.lisp")
-    (:runtime-requirement-blob "script/runtime-requirement.lisp")
-    (:windows-stat-blob "script/windows-stat.lisp")
-    (:source-launcher-blob "recovery/launcher.lisp")
-    (:stable-launcher-blob "bin/autolith")
-    (:active-source-launcher-blob "bin/autolith-active")
-    (:runtime-adapter-blob "bin/autolith-runtime")
-    (:check-blob "script/check")
-    (:check-source-blob "script/check.lisp")
-    (:dependency-lock-blob "qlfile.lock")
-    (:sbcl-version-blob "sbcl.version")))
+;;; The builder wrote this manifest and names every input, so no list of
+;;; upstream files is kept here.
+(defparameter *recovery-builder* "script/build-recovery.lisp")
 
-(defparameter *trace-inputs*
-  '((:trace-context-source-blob "script/trace-context.lisp")))
+(defun sole-form (operator forms)
+  (let ((found (remove-if-not (lambda (form) (and (consp form) (eq (first form) operator)))
+                              forms)))
+    (unless (= (length found) 1)
+      (error "expected one ~(~A~) form, found ~D" operator (length found)))
+    (first found)))
 
-(defparameter *daemon-inputs*
-  '((:daemon-launcher-blob "bin/autolithd")
-    (:daemon-entry-blob "bin/autolithd.lisp")))
-
-(defparameter *minimum-version-input*
-  '(:sbcl-minimum-version-blob "sbcl-minimum.version"))
-
-(defun recovery-builder-paths ()
-  ;; The files that the packaged release records in its recovery manifest.
-  (let* ((builder (builder-form "script/build-recovery.lisp"))
-         (labels (find 'labels (cddr builder) :key #'car))
-         (identity (assoc 'source-identity (second labels)))
-         (bindings (second (find 'let* (cddr identity) :key (lambda (x) (and (consp x) (car x))))))
-         (paths (second (assoc 'paths bindings))))
-    (unless (and (consp paths) (eq (first paths) 'quote) (every #'stringp (second paths)))
-      (fail "Cannot read recovery builder source-identity paths"))
-    (second paths)))
-
-(defun recovery-layout (paths)
-  ;; Version 2 has two layouts. A missing file and missing manifest key
-  ;; must not make a required input look optional.
-  (let ((specific (loop for entry in (append *trace-inputs* *daemon-inputs*)
-                        when (member (second entry) paths :test #'equal)
-                          collect entry)))
-    (unless (member specific (list *trace-inputs* *daemon-inputs*) :test #'equal)
-      (fail "Mixed or incomplete recovery builder inputs: ~S" specific))
-    specific))
-
-(defun check-recovery-input (fields key path)
-  (unless (and (= 1 (loop for (name) on fields by #'cddr count (eq name key)))
-               (blob-id-p (getf fields key)))
-    (fail "Missing, duplicate or invalid recovery manifest blob: ~S" key))
-  (runtime-file path "recovery manifest input"))
+(defun recovery-builder-inputs ()
+  ;; The (key path) pairs that the packaged release records in its manifest.
+  ;; The builder also lists the paths alone. Comparing both shows a partial read.
+  (handler-case
+      (let* ((labels (sole-form 'labels (cddr (builder-form *recovery-builder*))))
+             (identity (sole-form 'source-identity (second labels)))
+             (body (sole-form 'let* (cddr identity)))
+             (listed (second (assoc 'paths (second body))))
+             (record (sole-form 'list (cddr (sole-form 'flet (cddr body)))))
+             (inputs (loop for (key value) on (rest record) by #'cddr
+                           when (and (keywordp key) (consp value)
+                                     (eq (first value) 'file-identity)
+                                     (stringp (second value)) (null (cddr value)))
+                             collect (list key (second value))))
+             (keys (mapcar #'first inputs))
+             (paths (mapcar #'second inputs)))
+        (unless inputs (error "no recorded inputs"))
+        (unless (and (consp listed) (eq (first listed) 'quote)
+                     (every #'stringp (second listed)))
+          (error "no list of input paths"))
+        (unless (equal keys (remove-duplicates keys))
+          (error "duplicate keys in ~S" keys))
+        (let ((unpaired (set-exclusive-or paths (second listed) :test #'string=)))
+          (when unpaired
+            (error "recorded inputs and listed paths differ: ~S" unpaired)))
+        inputs)
+    (error (condition)
+      (fail "Cannot determine the inputs that ~A records: ~A" *recovery-builder* condition))))
 
 (defun check-recovery-manifest ()
-  (let* ((recovery (manifest-fields (read-manifest "recovery/manifest.sexp") :recovery-image 2))
-         (paths (recovery-builder-paths))
-         (layout (recovery-layout paths)))
+  (let ((recovery (manifest-fields (read-manifest "recovery/manifest.sexp") :recovery-image 2))
+        (inputs (recovery-builder-inputs)))
     (check-provenance recovery "Recovery")
-    (dolist (entry (append *recovery-inputs* layout))
-      (destructuring-bind (key path) entry
-        (check-recovery-input recovery key path)))
-    (dolist (entry (if (equal layout *trace-inputs*) *daemon-inputs* *trace-inputs*))
-      (when (or (nth-value 2 (get-properties recovery (list (first entry))))
-                (probe-file (merge-pathnames (second entry) *share*)))
-        (fail "Mixed recovery layouts: unexpected ~S or ~A" (first entry) (second entry))))
-    ;; Releases before 0.81.0 record this file. Later ones may still ship it.
-    (destructuring-bind (key path) *minimum-version-input*
-      (if (member path paths :test #'equal)
-          (check-recovery-input recovery key path)
-          (when (nth-value 2 (get-properties recovery (list key)))
-            (fail "Unexpected recovery manifest blob: ~S, the recovery builder does not list ~A"
-                  key path))))))
+    (loop for (key path) in inputs
+          do (unless (and (= 1 (loop for name in recovery by #'cddr count (eq name key)))
+                          (blob-id-p (getf recovery key)))
+               (fail "Missing, duplicate or invalid recovery manifest blob: ~S" key))
+             (runtime-file path "recovery manifest input"))
+    (loop for key in recovery by #'cddr
+          when (and (uiop:string-suffix-p key "-BLOB") (not (assoc key inputs)))
+            do (fail "Unexpected recovery manifest blob: ~S, ~A does not record it"
+                     key *recovery-builder*))))
 
 ;;; 5. The active core's own probe against the share, in the caller's environment.
 (defun check-active-probe ()

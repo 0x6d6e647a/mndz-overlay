@@ -9,9 +9,10 @@
 (let* ((share (uiop:ensure-directory-pathname (second sb-ext:*posix-argv*)))
        (helper-root (uiop:ensure-directory-pathname (third sb-ext:*posix-argv*)))
        (workspace (uiop:ensure-directory-pathname (fourth sb-ext:*posix-argv*)))
-       (configuration (autolith::make-configuration
-                       :source-root helper-root :working-directory workspace
-                       :provider-validation-p nil))
+       (configuration (setinka:make-configuration
+                       :overrides (list :source-root helper-root
+                                        :working-directory workspace)
+                       :validation-deferred-p t))
        (registry (autolith::make-default-tool-registry :configuration configuration))
        (search-tool (or (autolith::tool-registry-find registry "search" "files")
                         (error "Default registry lacks search.files")))

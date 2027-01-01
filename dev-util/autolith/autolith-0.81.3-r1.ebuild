@@ -31,7 +31,9 @@ LICENSE="ISC"
 #	structlisp, surgeon, yolokuva. Also autolith-protocol and clockfree
 #	in the client/daemon layout. Autolith 0.77.6 adds komissar and ships
 #	clinedi with COLL-Attribution in LICENSE.lisp (its ASD still says ISC).
-#	Autolith 0.79.0 ships daphne and sbcl-workers the same way.
+#	Autolith 0.79.0 ships daphne and sbcl-workers the same way, 0.82.0
+#	colorlisp, and 0.83.0 cl-exec-sandbox, clifff and mcparen (the ASD of
+#	cl-exec-sandbox agrees with its LICENSE.lisp).
 # MIT: bordeaux-threads, cffi, closer-mop, dexador, serapeum, 3bz, babel,
 #	bobbin, defingerprinter, esrap, fare-quasiquote, fare-utils, fetch-gist,
 #	mgl-pax, nyaml, sophisticated-clipboard, trivial-backtrace,
@@ -40,7 +42,8 @@ LICENSE="ISC"
 #	parse-declarations, pngload, split-sequence, static-vectors, swap-bytes,
 #	trivial-features, trivial-file-size, trivial-gray-streams, uiop,
 #	usocket, fff, .qlot/asdf.lisp, Quicklisp client, colorlisp grammars +
-#	tree-sitter core (except clojure CC0), bordeaux-threads docs theme
+#	tree-sitter core (except clojure CC0), bordeaux-threads docs theme.
+#	Autolith 0.82.0 drops winhttp.
 # BSD: cl-base64, ironclad, opticl, chipz, chunga, cl-jpeg, cl-ppcre,
 #	ieee-floats, local-time, monkeylib-binary-data, nibbles, opticl-core,
 #	parse-number, retrospectiff, salza2, skippy, smart-buffer, string-case,
@@ -442,6 +445,13 @@ src_compile() {
 	# Materialize offline .qlot into the source tree.
 	rm -rf .qlot || die
 	cp -a "${qlot_src}" .qlot || die
+
+	# SBCL 2.7.0 no longer defines the function SB-POSIX:SYSCALL-ERROR, which
+	# ls-compat calls once. Signal the same condition directly, which works with
+	# every SBCL. This changes nothing once ls-compat has dropped the call.
+	find .qlot -type f -path '*/ls-compat-*/src/posix.lisp' -exec sed -i \
+		"s/(sb-posix:syscall-error operation)/(error 'sb-posix:syscall-error :name operation :errno (sb-alien:get-errno))/" \
+		{} + || die "could not patch ls-compat"
 
 	# --from-source loads .qlot/local-init/; dumped cores do not.
 	# Point Quicklisp's local-projects index at XDG cache (share stays read-only).

@@ -82,9 +82,16 @@ def direct(parent, *prefix):
     return form
 
 
-def option(form, key, callback):
-    require(form.count(key) == 1 and form[form.index(key)+1] == ("#'", callback),
-            f"expected {key} #'{callback} in {form[0]}")
+def callback(form, key):
+    value = form[form.index(key)+1] if form.count(key) == 1 else None
+    require(isinstance(value, tuple) and value[0] == "#'" and isinstance(value[1], str),
+            f"expected one {key} #'function in {form[0]}")
+    return value[1]
+
+
+def option(form, key, name):
+    found = callback(form, key)
+    require(found == name, f"expected {key} #'{name} in {form[0]}, found #'{found}")
 
 
 def hook(name, args=""):
@@ -136,7 +143,13 @@ class Patch:
 
 
 def active(p, clients):
-    entry = p.function("active-image--toplevel")
+    # Both savers name the functions to patch, so upstream can rename them.
+    save = direct(p.function("active-image-save"), "image-save")
+    install = one(lists(p.function("active-image-install")), "image-install")
+    for key in (":toplevel", ":prepare"):
+        option(install, key, callback(save, key))
+
+    entry = p.function(callback(save, ":toplevel"))
     handler = direct(entry, "handler-case")
     body = handler[1]
     require(body[:1] == ["let"] and len(one(body[1], "source-root")) == 2,
@@ -149,7 +162,7 @@ def active(p, clients):
         require(one(lists(entry), name) in lists(dispatch[1:2]), f"expected {name} in dispatch")
     p.insert(body, env, RELOCATE, after=True)
 
-    saver = p.function("active-image--prepare-saver")
+    saver = p.function(callback(save, ":prepare"))
     require(saver[2] == [], "expected zero-argument saver")
     require(any(f[:1] == ["setf"] and "*active-application*" in f for f in lists(saver)),
             "expected active application cleanup in saver")
@@ -161,15 +174,6 @@ def active(p, clients):
         break
     else:
         raise ValueError("missing saver cleanup")
-    save = direct(p.function("active-image-save"), "image-save")
-    install = p.function("active-image-install")
-    outer = direct(install, "let")
-    thunk = one(direct(outer, "active-image--call-translating-errors"), "lambda")
-    fork = one(lists(outer), "image-install")
-    require(fork in thunk, "expected image-install in saver thunk")
-    for call in (save, fork):
-        option(call, ":prepare", "active-image--prepare-saver")
-        option(call, ":toplevel", "active-image--toplevel")
 
 
 def recovery(p):
